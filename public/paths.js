@@ -28,25 +28,46 @@
     return pts.concat(pts.slice(1,-1).reverse().map(([x,y])=>[-x,y]));
   }
   function traceMask(mask,w,h){
-    const rectangles=[];
-    for(let y=0;y<h;y++){
-      let x=0;
-      while(x<w){
-        while(x<w && !mask[y*w+x]) x++;
-        const start=x;
-        while(x<w && mask[y*w+x]) x++;
-        if(x>start) rectangles.push([[start,-y],[start,-y-1],[x,-y-1],[x,-y]].map(integer));
-      }
+    // Follow exposed pixel edges. This avoids seams when many neighboring scanline
+    // rectangles share horizontal boundaries at concave shoulders or between legs.
+    const edges=new Map(), stride=w+1;
+    const starts=new Map();
+    function add(x,y,dir){
+      const id=4*(y*stride+x)+dir;
+      edges.set(id,true);
+      const v=y*stride+x;
+      if(!starts.has(v))starts.set(v,[]);
+      starts.get(v).push(id);
     }
-    if(!rectangles.length) throw Error("No dark shape found. Adjust the threshold or choose a clearer image.");
-    const clip=new C.Clipper(), tree=new C.PolyTree();
-    clip.AddPaths(rectangles,C.PolyType.ptSubject,true);
-    clip.Execute(C.ClipType.ctUnion,tree,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
-    const shapes=tree.Childs().map(n=>n.Contour()).sort((a,b)=>Math.abs(C.Clipper.Area(b))-Math.abs(C.Clipper.Area(a)));
-    if(!shapes.length) throw Error("The image has no closed silhouette.");
+    const occupied=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&mask[y*w+x];
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(occupied(x,y)){
+      if(!occupied(x,y-1))add(x,y,0);
+      if(!occupied(x+1,y))add(x+1,y,1);
+      if(!occupied(x,y+1))add(x+1,y+1,2);
+      if(!occupied(x-1,y))add(x,y+1,3);
+    }
+    if(!edges.size)throw Error("No dark shape found. Adjust the threshold or choose a clearer image.");
+    const shells=[],delta=[1,stride,-1,-stride];
+    while(edges.size){
+      const start=edges.keys().next().value, first=start>>2;
+      let id=start;
+      const loop=[];
+      for(;;){
+        const v=id>>2, dir=id%4;edges.delete(id);
+        loop.push(integer([v%stride,-Math.floor(v/stride)]));
+        const next=v+delta[dir];if(next===first)break;
+        const choices=(starts.get(next)||[]).filter(i=>edges.has(i));
+        id=[1,0,3,2].map(turn=>choices.find(i=>i%4===(dir+turn)%4)).find(i=>i!==undefined);
+        if(id===undefined)throw Error("The image boundary could not be traced.");
+      }
+      if(C.Clipper.Area(loop)<0)shells.push(loop);
+    }
+    const shapes=shells.sort((a,b)=>Math.abs(C.Clipper.Area(b))-Math.abs(C.Clipper.Area(a)));
+    if(!shapes.length)throw Error("The image has no closed silhouette.");
     const area=Math.abs(C.Clipper.Area(shapes[0]))/(S*S);
-    if(area<30 || area>.97*w*h) throw Error("Use one dark figure with a light margin on all sides.");
-    if(shapes[1] && Math.abs(C.Clipper.Area(shapes[1]))>.03*area*S*S) throw Error("Crop the image to one connected figure.");
+    if(area<30||area>.97*w*h)throw Error("Use one dark figure with a light margin on all sides.");
+    if(shapes.slice(1).some(p=>Math.abs(C.Clipper.Area(p))>.03*area*S*S&&C.Clipper.PointInPolygon(p[0],shapes[0])===0))
+      throw Error("Crop the image to one connected figure.");
     const simplified=C.Clipper.CleanPolygon(shapes[0],.85*S);
     if(simplified.length<3) throw Error("The silhouette is too small to trace.");
     return simplified.map(decimal);
