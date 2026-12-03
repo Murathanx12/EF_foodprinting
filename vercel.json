@@ -6,6 +6,10 @@
     {"source": "/downloads/Gingerbread_USB_Kit.zip", "headers": [
       {"key": "Content-Disposition", "value": "attachment; filename=Gingerbread_USB_Kit.zip"},
       {"key": "Content-Type", "value": "application/zip"}
+    ]},
+    {"source": "/downloads/revision-tests-03/:file", "headers": [
+      {"key": "Content-Disposition", "value": "attachment"},
+      {"key": "Content-Type", "value": "application/octet-stream"}
     ]}
   ]
 }
