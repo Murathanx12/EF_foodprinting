@@ -1,10 +1,12 @@
 # Elevate Foods · Gingerbread Studio
 
-The mobile workshop at `/` lets visitors draw or photograph a cookie outline, select interior marks as icing, and decorate a cookie or one of seven house panels. Visitors can use English, Cantonese or Mandarin. Two narrated mobile walkthroughs are available at `/help/`. Photo processing happens on the device. Upload submits the traced geometry to the print bench and returns a reference.
+The mobile workshop at `/` lets visitors draw or photograph a cookie outline, select interior marks as icing, and decorate a cookie or one of seven house panels. Visitors can use English, Cantonese or Mandarin. Two silent 30 fps mobile walkthroughs with burned-in subtitles in all three languages are available at `/help/`. Photo processing happens on the device. Upload submits the traced geometry to the print bench and returns a reference.
 
-The operator bench at `/operator.html` accepts studio files, built-in designs and visitor uploads. Use the operator key to read the private upload queue. The bench reads the 450 x 200 mm food-printer bed from `public/workshop/machine.ini`. It supports separate base and icing layer counts, tool assignment by material, resizing and positioning copies. Check physical tip registration and the usable paper-plate area with the exported air trace before dispensing paste.
+The operator bench at `/operator.html` accepts studio files, built-in designs and visitor uploads. Use the operator key to read the private upload queue. The bench reads the 450 x 200 mm food-printer bed from `public/workshop/machine.ini`. It supports separate base and icing layer counts, tool assignment by material, different designs on the same plate, and per-object sizing, placement and rotation. Check physical tip registration and the usable paper-plate area with the exported air trace before dispensing paste.
 
 Run `npm ci` and `npm test`. For a local event rehearsal, set `GINGERBREAD_OPERATOR_KEY` and `STUDIO_DB` (a private SQLite path outside the public directory), then run `npm start` with Node 24 or later. The local server binds to 127.0.0.1 on port 4197 by default. Vercel stores uploads in private Blob storage with server-only `BLOB_READ_WRITE_TOKEN` and `GINGERBREAD_OPERATOR_KEY`. The previous single-head editor and trials are available at `/bench.html`.
+
+The [glue-free house](public/downloads/slot-house/index.html) uses a captive floor, cross-lapped walls and gables, and four removable roof keys. Download the [design bundle](public/downloads/slot-house/house-kit.zip) for assembly solids and flat STLs, or the [food-printer fit coupon](public/downloads/slot-house/food-coupon.zip) to test the cooled dough with the actual key.
 
 [USB bench kit](public/downloads/Gingerbread_USB_Kit.zip) · [Honeycomb comparison](public/downloads/Honeycomb_Comparison.png) · [Pattern sheet](public/downloads/Gingerbread_Concepts.png) · [Bench guide](public/downloads/Bench_Guide.txt)
 

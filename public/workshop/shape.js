@@ -1,41 +1,118 @@
-import {normalizeOutline,curve} from "./model.js";
+import {normalizeOutline, distance} from "./model.js";
 import {tracePhoto,simplify} from "./photo.js";
 
-export function smoothPath(points, tolerance=.45) {
-  const anchors=simplify(points,tolerance);
-  return anchors.length<3?anchors:simplify(curve(anchors,4),.09);
+// Interpolate the simplified pen samples. Short tangents at abrupt turns preserve
+// the notch in a heart and the tips of a star without ringing past the pen line.
+function spline(points,closed) {
+  if(points.length<3)return points;
+  const count=points.length, out=[];
+  const at=i=>points[closed?(i+count)%count:Math.max(0,Math.min(count-1,i))];
+  const tangent=(i,length)=>{
+    const a=at(i-1),b=at(i),c=at(i+1),before=distance(a,b),after=distance(b,c);
+    if(before<.001||after<.001)return [0,0];
+    const u=b.map((v,d)=>(v-a[d])/before),v=c.map((n,d)=>(n-b[d])/after);
+    const weight=Math.min(length,before,after)*Math.max(0,(1+u[0]*v[0]+u[1]*v[1])/2)*.5;
+    return u.map((n,d)=>(n+v[d])*weight);
+  };
+  for(let i=0;i<(closed?count:count-1);i++){
+    const a=at(i),b=at(i+1),length=distance(a,b),m=tangent(i,length),n=tangent(i+1,length);
+    const steps=Math.max(2,Math.min(32,Math.ceil(length/1.5)));
+    for(let k=0;k<steps;k++){
+      const t=k/steps,t2=t*t,t3=t*t2;
+      out.push(a.map((v,d)=>(2*t3-3*t2+1)*v+(t3-2*t2+t)*m[d]+(3*t2-2*t3)*b[d]+(t3-t2)*n[d]));
+    }
+  }
+  if(!closed)out.push(points.at(-1));
+  return out;
 }
-
+export function smoothPath(points,tolerance=.32) {
+  return simplify(spline(simplify(points,tolerance),false),.06);
+}
 function smoothLoop(points) {
-  const loop=simplify([...points,points[0]],.65).slice(0,-1);
-  if(loop.length<3)throw Error("Draw a larger closed shape.");
-  const rounded=[];
-  for(let i=0;i<loop.length;i++) {
-    const a=loop[i],b=loop[(i+1)%loop.length];
-    // Round pixel corners while retaining long straight edges.
-    const t=Math.min(.2,1/Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1])));
-    rounded.push(a.map((v,j)=>v+(b[j]-v)*t),b.map((v,j)=>v+(a[j]-v)*t));
-  }
-  return rounded;
+  const anchors=simplify([...points,points[0]],.7).slice(0,-1);
+  if(anchors.length<3)throw Error("Draw a bigger shape.");
+  const loop=spline(anchors,true);
+  return simplify([...loop,loop[0]],.11).slice(0,-1);
 }
-
 function exterior(mask,w,h) {
-  return smoothLoop(globalThis.FoodPaths.traceMask(mask,w,h).map(([x,y])=>[x,-y]));
+  // Seal small pencil gaps in the silhouette while keeping original pixels for icing.
+  const expanded=new Uint8Array(mask.length),sealed=new Uint8Array(mask.length);
+  const neighbors=[];
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
+    if(dx*dx+dy*dy<=4)neighbors.push([dx,dy]);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x])
+    for(const [dx,dy] of neighbors){
+      const xx=x+dx,yy=y+dy;
+      if(xx>=0&&xx<w&&yy>=0&&yy<h)expanded[yy*w+xx]=1;
+    }
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++)
+    sealed[y*w+x]=Number(neighbors.every(([dx,dy])=>expanded[(y+dy)*w+x+dx]));
+  return smoothLoop(globalThis.FoodPaths.traceMask(sealed,w,h,{largest:true}).map(([x,y])=>[x,-y]));
 }
-
-export function drawToOutline(strokes) {
-  const canvas=document.createElement("canvas"),scale=2;
-  canvas.width=320;canvas.height=280;
-  const ctx=canvas.getContext("2d",{willReadFrequently:true});
-  ctx.scale(scale,scale);ctx.lineWidth=3.8;ctx.lineJoin="round";ctx.lineCap="round";
-  for(const p of strokes) {
-    ctx.beginPath();ctx.moveTo(...p[0]);for(const q of p.slice(1))ctx.lineTo(...q);
-    ctx.stroke();
+function joinPenLines(strokes) {
+  const closed=[],loose=[];
+  for(const points of strokes){
+    if(!points.length)continue;
+    const p=simplify(points,.35);
+    (p.length>=3&&distance(p[0],p.at(-1))<5?closed:loose).push(p);
   }
-  const rgba=ctx.getImageData(0,0,320,280).data;
-  const mask=Uint8Array.from({length:320*280},(_,i)=>Number(rgba[4*i+3]>100));
-  return normalizeOutline(exterior(mask,320,280));
+  // Pair the nearest free ends first, regardless of the order or direction
+  // in which a child drew the sides. Already closed loops keep their contour.
+  while(loose.length){
+    let line=loose.shift();
+    while(loose.length && (line.length<3||distance(line[0],line.at(-1))>=5)){
+      let best=null,limit=Math.min(22,line.length<3?22:distance(line[0],line.at(-1)));
+      for(let i=0;i<loose.length;i++)for(const flip of [false,true])for(const front of [false,true]){
+        const next=loose[i],gap=distance(front?line[0]:line.at(-1),next[flip?next.length-1:0]);
+        if(gap<=limit && (!best||gap<best.gap))best={i,flip,front,gap};
+      }
+      if(!best)break;
+      let next=loose.splice(best.i,1)[0];if(best.flip)next=next.slice().reverse();
+      line=best.front?[...line.slice().reverse(),...next]:[...line,...next];
+    }
+    closed.push(line);
+  }
+  return closed;
 }
+const metric=p=>({X:Math.round(p[0]*100),Y:Math.round(p[1]*100)});
+const fromMetric=p=>[p.X/100,p.Y/100];
+function capsule(path,radius){
+  const C=globalThis.ClipperLib,engine=new C.ClipperOffset(2,5),out=[];
+  engine.AddPath(path,C.JoinType.jtRound,C.EndType.etOpenRound);engine.Execute(out,radius*100);
+  return out;
+}
+function outerLoops(paths){
+  const C=globalThis.ClipperLib,engine=new C.Clipper(),tree=new C.PolyTree();
+  engine.AddPaths(paths,C.PolyType.ptSubject,true);engine.Execute(C.ClipType.ctUnion,tree,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
+  return tree.Childs().map(node=>node.Contour()).sort((a,b)=>Math.abs(C.Clipper.Area(b))-Math.abs(C.Clipper.Area(a)));
+}
+export function drawnBoundary(strokes) {
+  const C=globalThis.ClipperLib,paths=[];
+  for(const line of joinPenLines(strokes)){
+    const raw=line.map(metric);
+    if(line.length>=3)for(const ring of C.Clipper.SimplifyPolygon(raw,C.PolyFillType.pftNonZero)){
+      if(!C.Clipper.Orientation(ring))ring.reverse();paths.push(ring);
+    }
+    // Give straight lines and dots a printable body too.
+    const extent=Math.max(...line.map(p=>p[0]))-Math.min(...line.map(p=>p[0]));
+    const height=Math.max(...line.map(p=>p[1]))-Math.min(...line.map(p=>p[1]));
+    const narrow=Math.abs(C.Clipper.Area(raw))<extent*height*500;
+    paths.push(...capsule(raw,narrow||Math.min(extent,height)<2?Math.max(2,Math.max(extent,height)*.044):1.9));
+  }
+  let rings=outerLoops(paths);
+  if(!rings.length)throw Error("Draw a bigger shape.");
+  let main=rings[0];
+  for(const island of rings.slice(1)){
+    let gap=Infinity,nearest;
+    for(const a of main)for(const b of island){
+      const d=(a.X-b.X)**2+(a.Y-b.Y)**2;
+      if(d<gap){gap=d;nearest=[a,b];}
+    }
+    main=outerLoops([main,island,...capsule(nearest,3.4)])[0];
+  }
+  return smoothLoop(main.map(fromMetric));
+}
+export const drawToOutline=strokes=>normalizeOutline(drawnBoundary(strokes),{largest:true});
 
 // Estimate the thickness of the traced rim from the neighboring paper. This
 // keeps an interior stripe even if the artist joined its ends to the outline.
@@ -88,7 +165,7 @@ function components(mask,w,h){
 export function traceDesign(photo,level) {
   const {gray,w,h}=photo;
   const mask=Uint8Array.from(gray,v=>Number(v<=level)),border=exterior(mask,w,h);
-  const outline=normalizeOutline(border);
+  const outline=normalizeOutline(border,{largest:true});
   const xs=border.map(p=>p[0]),ys=border.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
   const x1=Math.max(...xs),y1=Math.max(...ys),scale=Math.min(150/(x1-x0),128/(y1-y0));
   const poly=border.map(([x,y])=>({X:Math.round(x*10),Y:Math.round(y*10)}));

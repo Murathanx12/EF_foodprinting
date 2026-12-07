@@ -1,174 +1,187 @@
 {
   "website": [
     {
-      "start": 0,
+      "start": 0.0,
       "title": {
-        "en": "Open the studio",
-        "yue": "開啟工作室",
-        "zh": "打开工作室"
+        "en": "Design cookies on a phone",
+        "yue": "手機設計曲奇",
+        "zh": "用手机设计饼干"
       },
       "text": {
-        "en": "Open Gingerbread Studio on your phone. The cookie canvas shows your current design.",
-        "yue": "喺手機開啟薑餅工作室。畫布會顯示你而家嘅設計。",
-        "zh": "在手机上打开姜饼工作室。画布会显示你当前的设计。"
+        "en": "Guests design a cookie on their phone.",
+        "yue": "訪客用手機就可以設計曲奇。",
+        "zh": "访客用手机就能设计饼干。"
       }
     },
     {
-      "start": 7.125,
+      "start": 2.4,
       "title": {
-        "en": "Choose a language",
-        "yue": "揀語言",
-        "zh": "选择语言"
+        "en": "Three languages",
+        "yue": "三種語言",
+        "zh": "三种语言"
       },
       "text": {
-        "en": "Tap the language menu in the bottom corner. Choose English, Cantonese, or Mandarin.",
-        "yue": "撳底角嘅語言選單，可以揀英文、廣東話或者普通話。",
-        "zh": "点按底部一角的语言菜单，可以选择英语、粤语或普通话。"
+        "en": "Choose English, Cantonese or Mandarin.",
+        "yue": "可揀英文、廣東話或普通話。",
+        "zh": "可选英语、粤语或普通话。"
       }
     },
     {
-      "start": 15.042,
+      "start": 7.433,
       "title": {
-        "en": "Explore the house",
-        "yue": "睇吓薑餅屋",
-        "zh": "查看姜饼屋"
+        "en": "Decorate the cookie",
+        "yue": "裝飾曲奇",
+        "zh": "装饰饼干"
       },
       "text": {
-        "en": "Tap House to see the assembled model. Drag to turn it, then tap a panel to decorate that piece.",
-        "yue": "撳「薑餅屋」睇組裝好嘅模型。拖動可以轉個角度，再撳其中一塊去裝飾。",
-        "zh": "点按“姜饼屋”查看组装后的模型。拖动可旋转模型，然后点按一个面板进行装饰。"
+        "en": "Pick a design and add your own icing.",
+        "yue": "揀一款設計，再畫上糖霜。",
+        "zh": "选一个设计，再画上糖霜。"
       }
     },
     {
-      "start": 23.042,
+      "start": 15.0,
       "title": {
-        "en": "Work below the canvas",
-        "yue": "喺畫布下面編輯",
-        "zh": "在画布下方编辑"
+        "en": "Build a gingerbread house",
+        "yue": "設計薑餅屋",
+        "zh": "设计姜饼屋"
       },
       "text": {
-        "en": "Switch back to the cookie. Scroll down to find the design tools while the preview stays in view.",
-        "yue": "返去曲奇頁面。向下捲動搵設計工具，上面會一直睇到預覽。",
-        "zh": "回到饼干页面。向下滚动寻找设计工具，上方会一直显示预览。"
+        "en": "Turn the house. Tap a piece to decorate it.",
+        "yue": "轉一轉薑餅屋，撳一塊嚟裝飾。",
+        "zh": "转动姜饼屋，点一个部件来装饰。"
       }
     },
     {
-      "start": 30.708,
+      "start": 21.1,
       "title": {
-        "en": "Upload your design",
-        "yue": "上載你嘅設計",
-        "zh": "上传你的设计"
+        "en": "Send to the kitchen",
+        "yue": "交畀廚房",
+        "zh": "发给厨房"
       },
       "text": {
-        "en": "When you are ready, tap Upload design. Wait for the confirmation before leaving the page.",
-        "yue": "整好之後撳「上載設計」。等到畫面確認收到設計，先至離開。",
-        "zh": "完成后点按“上传设计”。请等到页面确认收到设计后再离开。"
+        "en": "Upload sends the cookie design to the kitchen.",
+        "yue": "撳上載，設計就會交畀廚房。",
+        "zh": "点上传，就能把设计发给厨房。"
+      }
+    },
+    {
+      "start": 25.8,
+      "title": {
+        "en": "Open the guest’s design",
+        "yue": "開啟訪客設計",
+        "zh": "打开访客设计"
+      },
+      "text": {
+        "en": "Kitchen staff open that design at the print bench.",
+        "yue": "廚房團隊喺打印工作台開啟啱啱收到嘅設計。",
+        "zh": "厨房团队在打印工作台打开刚收到的设计。"
+      }
+    },
+    {
+      "start": 29.567,
+      "title": {
+        "en": "Prepare the print kit",
+        "yue": "準備打印檔案",
+        "zh": "准备打印文件"
+      },
+      "text": {
+        "en": "Place copies on the bed and download the print kit.",
+        "yue": "喺打印床擺好曲奇，再下載打印檔案。",
+        "zh": "在打印床上摆好饼干，再下载打印文件。"
       }
     }
   ],
   "studio": [
     {
-      "start": 0,
+      "start": 0.0,
       "title": {
-        "en": "Choose your cookie",
+        "en": "Pick a cookie",
         "yue": "揀曲奇",
-        "zh": "选择饼干"
+        "zh": "选饼干"
       },
       "text": {
-        "en": "Step one is the cookie itself. Keep the gingerbread figure, draw a shape, or use your own picture.",
-        "yue": "第一步係整曲奇餅底。你可以用薑餅人、自己畫形狀，或者用一張圖。",
-        "zh": "第一步是制作饼干底。可以保留姜饼人、绘制形状，或使用自己的图片。"
+        "en": "Pick one of the three cookie designs.",
+        "yue": "三款曲奇，揀你最鍾意嗰款！",
+        "zh": "三款饼干，挑你最喜欢的！"
       }
     },
     {
-      "start": 8.708,
+      "start": 6.733,
       "title": {
-        "en": "Draw the base",
-        "yue": "畫出餅底",
-        "zh": "画出饼干底"
+        "en": "Draw a shape",
+        "yue": "畫形狀",
+        "zh": "画形状"
       },
       "text": {
-        "en": "Tap Draw and trace a closed outline on the mat. Finish the outline when the shape looks right.",
-        "yue": "撳「畫」，喺畫布畫一個封閉輪廓。滿意個形狀就按完成。",
-        "zh": "点按“绘制”，在画布上画出闭合轮廓。形状满意后点按完成。"
+        "en": "Or draw your own shape. Join the ends!",
+        "yue": "又或者自己畫個形狀，記得駁埋兩端！",
+        "zh": "也可以自己画个形状，把两头连起来！"
       }
     },
     {
-      "start": 16.208,
+      "start": 13.833,
       "title": {
-        "en": "Try a picture instead",
-        "yue": "試吓用圖片",
-        "zh": "尝试使用图片"
+        "en": "Add your picture",
+        "yue": "加幅畫",
+        "zh": "添加图片"
       },
       "text": {
-        "en": "You can also add a picture. Use a dark outline on a light background. Check the trace before applying it.",
-        "yue": "你亦可以加圖片。揀一張淺色背景、深色輪廓嘅圖，先睇清楚描圖預覽，再套用。",
-        "zh": "你也可以添加图片。选择浅色背景、深色轮廓的图片，先检查描摹预览，再应用。"
+        "en": "Or tap Add picture. Pick your drawing.",
+        "yue": "又或者撳「加圖片」，揀你幅畫。",
+        "zh": "也可以点“添加图片”，选自己的画。"
       }
     },
     {
-      "start": 25.167,
+      "start": 15.833,
       "title": {
-        "en": "Color the picture details",
-        "yue": "幫圖案加顏色",
-        "zh": "为图案上色"
+        "en": "See your cookie",
+        "yue": "睇你塊曲奇",
+        "zh": "看看你的饼干"
       },
       "text": {
-        "en": "Inside lines can become icing. Select a picture detail, choose a color, then apply that icing color.",
-        "yue": "圖片入面嘅線可以變做糖霜。揀一個圖案同顏色，再撳套用糖霜顏色。",
-        "zh": "图片内部的线条可变成糖霜。选择一个图案和颜色，然后应用该糖霜颜色。"
+        "en": "Your drawing turns into a cookie!",
+        "yue": "你幅畫變成曲奇喇！",
+        "zh": "你的画变成饼干啦！"
       }
     },
     {
-      "start": 34.083,
+      "start": 18.1,
       "title": {
-        "en": "Choose the icing",
-        "yue": "揀糖霜設計",
-        "zh": "选择糖霜设计"
+        "en": "Draw with icing",
+        "yue": "畫糖霜",
+        "zh": "画上糖霜"
       },
       "text": {
-        "en": "In step two, the small pictures are icing presets. Pick a design, or choose the blank cookie to draw your own.",
-        "yue": "第二步嘅小圖係糖霜款式。你可以揀一款，或者揀空白曲奇自己畫。",
-        "zh": "第二步的小图是糖霜预设。选择一个设计，或选择空白饼干自己绘制。"
+        "en": "Pick a color. Draw some icing!",
+        "yue": "揀隻色，用糖霜畫一畫！",
+        "zh": "选个颜色，用糖霜画一画！"
       }
     },
     {
-      "start": 43.375,
+      "start": 24.133,
       "title": {
-        "en": "Place a stamp",
+        "en": "Add a stamp",
         "yue": "加印章",
-        "zh": "添加印章"
+        "zh": "加个印章"
       },
       "text": {
-        "en": "Select Stamp, choose a shape and an icing color, then tap where you want it on the cookie.",
-        "yue": "撳「印章」，揀形狀同糖霜顏色，再撳曲奇上面想放嘅位置。",
-        "zh": "选择“印章”，选好形状和糖霜颜色，再点按饼干上要放置的位置。"
+        "en": "Choose a stamp. Tap your cookie!",
+        "yue": "揀個印章，再撳吓塊曲奇！",
+        "zh": "选个印章，再点一下饼干！"
       }
     },
     {
-      "start": 50.458,
+      "start": 30.867,
       "title": {
-        "en": "Draw your finishing touches",
-        "yue": "畫埋最後嘅裝飾",
-        "zh": "画上最后的装饰"
+        "en": "Send your cookie",
+        "yue": "交曲奇設計",
+        "zh": "提交饼干设计"
       },
       "text": {
-        "en": "Switch to Draw and trace your decoration with your finger. Undo takes back the last mark.",
-        "yue": "轉去「畫」，用手指畫上裝飾。撳「復原」可以取消上一筆。",
-        "zh": "切换到“绘制”，用手指画上装饰。点按“撤销”可以取消上一笔。"
-      }
-    },
-    {
-      "start": 57.708,
-      "title": {
-        "en": "Send the finished cookie",
-        "yue": "交完成咗嘅曲奇",
-        "zh": "提交做好的饼干"
-      },
-      "text": {
-        "en": "Review the canvas, then tap Upload design. Your cookie is submitted when the confirmation appears.",
-        "yue": "睇清楚畫布，再撳「上載設計」。見到確認訊息，曲奇設計就交好喇。",
-        "zh": "检查画布，然后点按“上传设计”。看到确认信息后，饼干设计就已提交。"
+        "en": "All done? Tap Upload design.",
+        "yue": "整好喇？撳「上載設計」。",
+        "zh": "做好了吗？点“上传设计”。"
       }
     }
   ]

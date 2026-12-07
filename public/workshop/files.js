@@ -99,13 +99,14 @@ export function slicerProfile(ini,state,j){
   const settings={bottom_solid_layers:j.baseLayers,top_solid_layers:0,bottom_fill_pattern:"monotonic",fill_density:p.pattern==="plain"?"0%":Math.round(330/p.spacing)+"%",fill_pattern:({waves:"gyroid",stripes:"alignedrectilinear",honey:"honeycomb",plain:"rectilinear"})[p.pattern],infill_extruder:top,solid_infill_extruder:base,perimeter_extruder:base,first_layer_height:2.5,layer_height:2.3};
   return ini.replace(/^([a-z_]+) = [^\r\n]*/gm,(line,k)=>Object.hasOwn(settings,k)?k+" = "+settings[k]:line);
 }
-function kitFiles(state,ids,ini){
-  const files={"studio.gingerbread.json":JSON.stringify(state,null,2),"START-HERE.txt":guide(state)};
+function kitFiles(state,ids,ini,options={}){
+  const files={"studio.gingerbread.json":JSON.stringify(state,null,2),"START-HERE.txt":guide(state),...options.extraFiles};
   for(const id of ids){
-    const j=plan(state,id),dir=id+"/";
+    const j=options.jobs?.[id]||plan(state,id),dir=id+"/";
     const label=labelFor(state,j);
     files[dir+label+"_"+slicerCount(j)+"layers.stl"]=panelSTL(j,slicerCount(j));
-    files[dir+label+"_PrusaSlicer.ini"]=slicerProfile(ini,state,j);
+    const profileState=j.physicalSpacing?{...state,parts:{...state.parts,[id]:{...state.parts[id],spacing:j.physicalSpacing}}}:state;
+    files[dir+label+"_PrusaSlicer.ini"]=slicerProfile(ini,profileState,j);
     files[dir+"artwork-meshes/00-dough-base.stl"]=panelSTL(j);
     for(const layer of j.surface){
       const region=beadContours(layer.paths);
@@ -118,7 +119,7 @@ function kitFiles(state,ids,ini){
     });
   }return files;
 }
-export const kit=(state,ids,ini)=>zip(kitFiles(state,ids,ini));
+export const kit=(state,ids,ini,options)=>zip(kitFiles(state,ids,ini,options));
 export function layerTrial(state,ini){
   const files={"COMPARE.txt":"Use the same figure, top pattern, material batch, loaded syringe, plate stock, registration, speed and recipe for A and B. The trials use one dough nozzle and omit colored icing. A has one solid base and B has two. Note interruptions during extrusion and photograph both before and after baking. Compare gaps, handling and breakage. A stronger second base can cover a gap without fixing its cause."};
   for(const n of [1,2]){

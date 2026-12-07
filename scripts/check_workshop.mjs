@@ -52,6 +52,33 @@ assert.equal(Math.min(...drawn.map(p=>p[0])),0);
 const mask=Uint8Array.from({length:w*h},(_,i)=>{const x=i%w,y=Math.floor(i/w);return y>5&&y<27&&Math.abs(x-16)<.6*(y-4)});
 const outline=normalizeOutline(globalThis.FoodPaths.traceMask(mask,w,h).map(([x,y])=>[x,-y]));
 const custom=newDesign();custom.outline=outline;validateDesign(custom);meshCheck(panelSTL(plan(custom,"man")),thickness(2));
+const {drawToOutline,traceDesign}=await import("../public/workshop/shape.js");
+const heart=Array.from({length:81},(_,i)=>{
+  const t=i*Math.PI/40;
+  return [78+2.8*16*Math.sin(t)**3,62-2.8*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))];
+});
+const splitHeart=[heart.slice(0,29),heart.slice(30,58).reverse(),heart.slice(59)];
+for(const strokes of [splitHeart,[[[24,16]]],[[[18,20],[95,20]]],[heart,[[138,70],[143,81]]]]){
+  const state=newDesign();state.outline=drawToOutline(strokes);
+  validateDesign(state);meshCheck(panelSTL(plan(state,"man")),thickness(2));
+}
+const tracedHeart=drawToOutline(splitHeart);
+const heartPoly=tracedHeart.map(([x,y])=>({X:Math.round(x*100),Y:Math.round(y*100)}));
+for(const [x,y,inside] of [[.5,.04,false],[.25,.13,true],[.75,.13,true],[.5,.45,true]]){
+  const w=Math.max(...tracedHeart.map(p=>p[0])),h=Math.max(...tracedHeart.map(p=>p[1]));
+  assert.equal(ClipperLib.Clipper.PointInPolygon({X:x*w*100,Y:y*h*100},heartPoly)===1,inside,"Preserve the heart cleft and both lobes");
+}
+const picture=new Uint8Array(96*88).fill(255);
+for(let y=17;y<79;y++)for(let x=16;x<83;x++){
+  if(x<19||x>=80||y<20||y>=76||(y===37&&x>35&&x<47))picture[96*y+x]=0;
+}
+for(const x of [45,46])for(let y=17;y<20;y++)picture[96*y+x]=255;
+for(let i=0;i<8;i++)picture[96*4+3+i]=0;
+const traced=traceDesign({gray:picture,w:96,h:88},128);
+const photoArea=Math.abs(ClipperLib.Clipper.Area(traced.outline.map(([X,Y])=>({X,Y}))));
+assert(photoArea>12000,"Close a small pencil gap and fill the interior");
+assert(traced.details.length>0,"Keep separate icing marks from a photo");
+const photoDesign=newDesign();photoDesign.outline=traced.outline;validateDesign(photoDesign);meshCheck(panelSTL(plan(photoDesign,"man")),thickness(2));
 const s=newDesign();s.parts.man.patternInk="green";assert(plan(s,"man").surface.some(l=>l.ink==="green"));
 s.center=[0,0];const j=plan(s,"man");assert.throws(()=>gcode(j,j.bases[0],s),/plate center/);
 s.center=[200,120];assert((await kit(s,["man"],profile).arrayBuffer()).byteLength>10000);

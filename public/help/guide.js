@@ -1,7 +1,7 @@
 const copy = {
-  en: {title:"Video guides",back:"Back to studio",language:"Language",website:"Website tour",studio:"Decorate a cookie",chapters:"Chapters",transcript:"Read transcript",download:"Download video",audio:"English narration · Captions in three languages",websiteDescription:"Find your language, switch between projects and send a finished design to the workshop.",studioDescription:"Choose a cookie shape, add icing and place a stamp on the canvas."},
-  yue: {title:"教學短片",back:"返工作室",language:"語言",website:"網站導覽",studio:"裝飾曲奇",chapters:"章節",transcript:"睇文字稿",download:"下載短片",audio:"英文旁白 · 提供三種語言字幕",websiteDescription:"揀語言、轉換作品，再將完成嘅設計交畀工作室。",studioDescription:"揀曲奇形狀、畫糖霜，再喺畫布加上印章。"},
-  zh: {title:"教学视频",back:"返回工作室",language:"语言",website:"网站导览",studio:"装饰饼干",chapters:"章节",transcript:"查看文字稿",download:"下载视频",audio:"英文旁白 · 提供三种语言字幕",websiteDescription:"选择语言、切换作品，并将完成的设计提交给工作室。",studioDescription:"选择饼干形状、绘制糖霜，再在画布上添加印章。"}
+  en: {title:"Video guides",back:"Back to studio",language:"Language",website:"Studio tour",studio:"Make a cookie",chapters:"Chapters",transcript:"Read the steps",download:"Download video",subtitles:"Silent video with English subtitles",websiteDescription:"Follow a visitor’s cookie from their phone to the kitchen print bench, and explore the gingerbread house.",studioDescription:"Pick a cookie, draw a little icing, and send your design to the kitchen."},
+  yue: {title:"教學短片",back:"返工作室",language:"語言",website:"工作室導覽",studio:"一齊整曲奇",chapters:"章節",transcript:"睇步驟",download:"下載短片",subtitles:"無聲短片，配廣東話字幕",websiteDescription:"睇吓訪客點樣喺手機設計曲奇，再交畀廚房打印，仲可以探索薑餅屋。",studioDescription:"揀一塊曲奇，畫上糖霜，再將設計交畀廚房。"},
+  zh: {title:"教学视频",back:"返回工作室",language:"语言",website:"工作室导览",studio:"一起做饼干",chapters:"章节",transcript:"查看步骤",download:"下载视频",subtitles:"无声视频，配普通话字幕",websiteDescription:"跟随访客从手机设计饼干，到厨房打印工作台接收作品，还可以探索姜饼屋。",studioDescription:"选一块饼干，画上糖霜，再把设计发给厨房。"}
 };
 const localeTags = {en:"en",yue:"yue-Hant",zh:"zh-Hans"};
 const find = id => document.getElementById(id);
@@ -18,11 +18,10 @@ let current = url.searchParams.get("video") === "studio" ? "studio" : "website";
 function timeLabel(seconds) {
   return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2,"0");
 }
-function captions() {
-  for (const track of movie.textTracks) {
-    track.mode = track.language === localeTags[language] ? "showing" : "disabled";
-  }
+function mediaName() {
+  return language === "en" ? current : current + "." + language;
 }
+let pending = null;
 function updateText() {
   const words = copy[language];
   document.documentElement.lang = localeTags[language];
@@ -36,7 +35,7 @@ function updateText() {
   movie.setAttribute("aria-label",words[current]);
   document.querySelectorAll("[data-guide]").forEach(button => button.setAttribute("aria-pressed",String(button.dataset.guide === current)));
   document.querySelectorAll(".bar a").forEach(link => link.href = "../?lang=" + language);
-  find("download").href = current + ".mp4";
+  find("download").href = mediaName() + ".mp4";
   const chapters = find("chapters"), transcript = find("transcript");
   chapters.replaceChildren();
   transcript.replaceChildren();
@@ -46,6 +45,11 @@ function updateText() {
     jump.append(time,document.createTextNode(chapter.title[language]));
     jump.type = "button";
     jump.addEventListener("click",() => {
+      if (pending) {
+        pending.time = chapter.start;
+        pending.play = true;
+        return;
+      }
       movie.currentTime = chapter.start;
       movie.play().catch(() => {});
     });
@@ -55,22 +59,13 @@ function updateText() {
     line.textContent = chapter.text[language];
     transcript.append(line);
   }
-  captions();
 }
-function loadVideo() {
+function loadVideo(time = 0, play = false) {
+  const file = mediaName();
+  pending = {time, play, url:new URL(file + ".mp4",location.href).href};
   movie.pause();
-  movie.poster = current + ".jpg";
-  movie.querySelector("source").src = current + ".mp4";
-  movie.querySelectorAll("track").forEach(track => track.remove());
-  for (const [code,tag] of Object.entries(localeTags)) {
-    const track = document.createElement("track");
-    track.kind = "captions";
-    track.srclang = tag;
-    track.label = {en:"English",yue:"廣東話",zh:"普通话"}[code];
-    track.src = current + "." + code + ".vtt";
-    track.default = code === language;
-    movie.append(track);
-  }
+  movie.poster = file + ".jpg";
+  movie.querySelector("source").src = file + ".mp4";
   movie.load();
   updateText();
 }
@@ -88,10 +83,18 @@ find("guides").addEventListener("click",event => {
   loadVideo();
 });
 find("language").addEventListener("change",event => {
+  const time = pending?.time ?? movie.currentTime;
+  const play = pending?.play ?? !movie.paused;
   language = event.target.value;
   try {localStorage.setItem("ef-studio-language",language)} catch {}
   syncUrl();
-  updateText();
+  loadVideo(time,play);
 });
-movie.addEventListener("loadedmetadata",captions);
+movie.addEventListener("loadedmetadata",() => {
+  if (!pending || movie.currentSrc !== pending.url) return;
+  const {time,play} = pending;
+  pending = null;
+  if (time) movie.currentTime = Math.min(time,movie.duration);
+  if (play) movie.play().catch(() => {});
+});
 loadVideo();

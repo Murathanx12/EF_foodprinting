@@ -35,12 +35,13 @@ export function printJob(design, settings, bed) {
   }
   const original = geometry(design,id);
   const native = geometry({...design,houseLayers:base},id);
-  if (height !== null && (!Number.isFinite(height) || height < 8 || height > bed.height)) {
-    throw Error("Enter a print height between 8 and "+bed.height+" mm.");
+  const maxDimension = Math.hypot(bed.width,bed.height);
+  if (height !== null && (!Number.isFinite(height) || height < 8 || height > maxDimension)) {
+    throw Error("Enter a print height between 8 and "+Math.floor(maxDimension)+" mm.");
   }
   const scale = (height ?? native.h) / native.h;
   const w = native.w * scale, h = native.h * scale;
-  if (w <= bead || h <= bead || w > bed.width + epsilon || h > bed.height + epsilon) {
+  if (w <= bead || h <= bead || w > maxDimension + epsilon || h > maxDimension + epsilon) {
     throw Error("This size does not fit on the food printer bed.");
   }
   const part = {...native,w,h,poly:native.poly.map(([x,y]) => [x*scale,y*scale])};
@@ -51,7 +52,7 @@ export function printJob(design, settings, bed) {
   if (!job.bases.every(layer => layer.paths.length)) throw Error("The selected piece is too narrow for a 3.3 mm bead.");
   const finish = Array.from({length:icing},(_,i) =>
     job.surface.map(layer => ({...layer,z:thickness(base+i+1)}))).flat();
-  return {...job, surface:icing ? job.surface : [], layers:[...job.bases,...finish], icingCount:icing};
+  return {...job, surface:icing ? job.surface : [], layers:[...job.bases,...finish], icingCount:icing,physicalSpacing:cfg.spacing*scale};
 }
 
 export function bedPath(points, job, center, bed) {
@@ -60,13 +61,16 @@ export function bedPath(points, job, center, bed) {
 
 export function layoutError(job, positions, bed) {
   if (!Array.isArray(positions) || !positions.length || positions.length > 48) return "Place 1–48 copies on the bed.";
+  if (positions.some(center=>!Array.isArray(center) || center.length!==2 || !center.every(Number.isFinite))) return "Enter both center coordinates.";
+  return footprintError(positions.map(center=>job.region.map(r=>bedPath(r,job,center,bed))),bed);
+}
+
+export function footprintError(regions,bed) {
   const C = globalThis.ClipperLib;
   const contours = [];
-  for (const [i,center] of positions.entries()) {
-    if (!Array.isArray(center) || center.length !== 2 || !center.every(Number.isFinite)) return "Enter both center coordinates for copy "+(i+1)+".";
-    const paths = job.region.map(r => bedPath(r,job,center,bed));
+  for (const [i,paths] of regions.entries()) {
     if (paths.some(r => r.some(([x,y]) => x < -epsilon || x > bed.width+epsilon || y < -epsilon || y > bed.height+epsilon))) {
-      return "Copy "+(i+1)+" extends beyond the bed.";
+      return "Piece "+(i+1)+" extends beyond the bed.";
     }
     const polygons = paths.map(r => r.map(([x,y]) => ({X:Math.round(x*1000),Y:Math.round(y*1000)})));
     const offset = new C.ClipperOffset(2,5), padded = [];
@@ -77,7 +81,7 @@ export function layoutError(job, positions, bed) {
       clip.AddPaths(padded,C.PolyType.ptSubject,true);
       clip.AddPaths(other,C.PolyType.ptClip,true);
       clip.Execute(C.ClipType.ctIntersection,overlap,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
-      if (overlap.length) return "Copies "+(j+1)+" and "+(i+1)+" overlap or touch.";
+      if (overlap.length) return "Pieces "+(j+1)+" and "+(i+1)+" overlap or touch.";
     }
     contours.push(padded);
   }

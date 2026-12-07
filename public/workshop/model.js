@@ -91,10 +91,11 @@ export function newDesign(size="display"){
   }
   return state;
 }
-export function normalizeOutline(points){
+export function normalizeOutline(points,{largest=false}={}){
   if(points.length<3)throw Error("Draw a larger closed shape.");
   const c=globalThis.ClipperLib,raw=points.map(([x,y])=>({X:Math.round(x*100),Y:Math.round(y*100)})),simple=c.Clipper.SimplifyPolygon(raw,c.PolyFillType.pftEvenOdd);
-  if(simple.length!==1||Math.abs(c.Clipper.Area(simple[0]))<10000)throw Error("Draw one clear outline without crossing its edges.");
+  if(largest)simple.sort((a,b)=>Math.abs(c.Clipper.Area(b))-Math.abs(c.Clipper.Area(a)));
+  if(!simple.length||(!largest&&simple.length!==1)||Math.abs(c.Clipper.Area(simple[0]))<10000)throw Error("Draw one clear outline without crossing its edges.");
   const p=simple[0].map(q=>[q.X/100,q.Y/100]),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
   const scale=Math.min(128/h,150/w);if(Math.min(w,h)*scale<8)throw Error("Make the outline wider so the nozzle can follow it.");
   return p.map(q=>[(q[0]-x)*scale,(q[1]-y)*scale]);

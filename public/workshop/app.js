@@ -1,14 +1,14 @@
-import {newDesign,validateDesign,geometry,panelNames,patterns,materials,colors,stampPaths,placed,stroke,facePreset,distance,ring} from "./model.js";
+import {newDesign,validateDesign,geometry,panelNames,patterns,materials,colors,stampPaths,placed,stroke,facePreset,distance,ring,normalizeOutline} from "./model.js";
 import {plan} from "./planner.js";
 import {flat,scene,modelJobs,thumbnail,pathData,artwork} from "./render.js";
 import {readPhoto,tracePhoto} from "./photo.js";
-import {traceDesign,drawToOutline,smoothPath} from "./shape.js";
+import {traceDesign,drawnBoundary,smoothPath} from "./shape.js";
 import {download,labelFor} from "./files.js";
 import {t,localize,language,setLanguage} from "./language.js";
 
 const $=id=>document.getElementById(id),canvas=$("canvas"),storage="ef-gingerbread-workshop-v1";
-let state=newDesign(),tab="man",partId="man",overview=false,ink="white",tool="design",stamp="heart",yaw=-.62,pitch=.4,job,houseJobs;
-let photo,traced,gesture=null,draft=null,timer,selectedDetail=0;
+let state=newDesign(),tab="man",partId="man",overview=false,ink="white",tool="draw",stamp="heart",yaw=-.62,pitch=.4,job,houseJobs;
+let photo,traced,gesture=null,draft=null,draftShape=null,timer,selectedDetail=0;
 const undo=[],redo=[];
 Object.assign(state.parts.man,{pattern:"plain",preset:"classic"});
 try{const saved=localStorage.getItem(storage);if(saved)state=validateDesign(JSON.parse(saved));}catch{}
@@ -20,12 +20,12 @@ function edits(before){undo.push(before);if(undo.length>35)undo.shift();redo.len
 function mutate(fn){const before=snapshot();fn();edits(before);}
 function history(from,to){if(!from.length)return;to.push(snapshot());state=JSON.parse(from.pop());houseJobs=null;draft=null;remember();$("upload-status").textContent="";render();}
 function pressed(el,on){el.setAttribute("aria-pressed",String(on));}
-function setTab(next){tab=next;overview=next==="house";partId=overview?"front":"man";draft=null;gesture=null;tool=overview?"draw":"design";render();}
+function setTab(next){tab=next;overview=next==="house";partId=overview?"front":"man";draft=null;gesture=null;tool="draw";render();}
 function focusPart(id){partId=id;overview=false;draft=null;gesture=null;tool="draw";render();}
 function drawScene(){if(!houseJobs)houseJobs=modelJobs(state);scene(canvas,state,houseJobs,yaw,pitch);}
 function draftCanvas(){
   canvas.setAttribute("viewBox","0 0 160 140");
-  canvas.innerHTML='<g fill="none" stroke="#a76739" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+pathData(draft)+'"/></g><g id="gesture"></g>';
+  canvas.innerHTML=(draftShape?'<path fill="#e4b078" d="'+pathData([draftShape],true)+'"/>':"")+'<g fill="none" stroke="#a76739" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+pathData(draft)+'"/></g><g id="gesture"></g>';
 }
 const presetNames={classic:"Classic baker",heart:"Sweetheart",blank:"Blank cookie"};
 const stampNames={heart:"Heart",star:"Star",line:"Icing wave",smile:"Smile",button:"Button"};
@@ -50,7 +50,7 @@ function render(){
   $("finish-outline").disabled=!draft?.length;$("undo").disabled=draft?!draft.length:!undo.length;$("redo").disabled=Boolean(draft)||!redo.length;
   $("submit-design").disabled=uploading||Boolean(draft);
   $("mat-label").textContent=t(overview?"Assembled house":house?panelNames[partId]:draft?"Draw your shape":"Cookie canvas");
-  pressed($("draw-outline"),!!draft);pressed($("default-outline"),!draft&&!state.outline);pressed($("upload-outline"),!draft&&!!state.outline&&state.shapeSource==="picture");
+  pressed($("draw-outline"),!!draft);pressed($("upload-outline"),!draft&&!!state.outline&&state.shapeSource==="picture");
   $("controls-title").textContent=t(house?"Decorate this piece":"Decorate your cookie");
   if(house){
     $("sizes").innerHTML=["display","mini"].map(v=>'<button data-size="'+v+'" aria-pressed="'+(state.size===v)+'">'+t(v==="display"?"Display house":"Mini village")+'</button>').join("");
@@ -60,10 +60,10 @@ function render(){
     drawScene();$("mat-size").textContent=t("7 pieces");$("hint").textContent=t("Tap a face to decorate it. Drag to rotate the house.");return;
   }
   job=plan(state,partId);const cfg=current();
-  if(draft)draftCanvas();else flat(canvas,job);
+  if(draft){draftShape=draft.length?drawnBoundary(draft):null;draftCanvas();}else flat(canvas,job);
   $("mat-size").textContent=draft?"":Math.round(job.part.w)+" × "+Math.round(job.part.h)+" mm";
-  $("hint").textContent=t(draft?"Draw a closed shape. Touching strokes join together.":tool==="draw"?"Draw icing with your finger or mouse.":tool==="stamp"?"Tap the cookie to place the selected stamp.":"Choose a starting design or draw your own icing.");
-  $("starter-row").hidden=house||tool!=="design";$("stamps-row").hidden=tool!=="stamp";document.querySelector('[data-tool="design"]').hidden=house;
+  $("hint").textContent=t(draft?"Draw your shape. We join the ends for you.":tool==="draw"?"Draw icing with your finger or mouse.":tool==="stamp"?"Tap the cookie to place the selected stamp.":"Choose a starting design or draw your own icing.");
+  $("stamps-row").hidden=tool!=="stamp";
   $("opening-label").hidden=!["front","back","left","right"].includes(partId);
   $("opening").value=cfg.opening;$("pattern").value=cfg.pattern;$("pitch").value=cfg.spacing;$("pitch-label").textContent=cfg.spacing+" mm";
   $("pitch-row").hidden=cfg.pattern==="plain";$("pattern-color-row").hidden=cfg.pattern==="plain";$("pattern-color").value=cfg.patternInk||"dough";
@@ -93,7 +93,7 @@ $("sizes").onclick=e=>{const v=e.target.closest("[data-size]")?.dataset.size;if(
 $("tools").onclick=e=>{const b=e.target.closest("[data-tool]");if(b){if(draft){notice("Finish or cancel your shape first.");return;}tool=b.dataset.tool;render();}};
 $("palette").onclick=e=>{const b=e.target.closest("[data-ink]");if(b){ink=b.dataset.ink;render();}};
 $("stamps").onclick=e=>{const b=e.target.closest("[data-stamp]");if(b){stamp=b.dataset.stamp;render();}};
-$("presets").onclick=e=>{const id=e.target.closest("[data-preset]")?.dataset.preset;if(id)mutate(()=>{current().strokes=facePreset(id,job.part);current().pattern="plain";current().preset=id;});};
+$("presets").onclick=e=>{const id=e.target.closest("[data-preset]")?.dataset.preset;if(id)mutate(()=>{delete state.outline;delete state.shapeSource;draft=null;tool="draw";current().strokes=facePreset(id,geometry(state,"man"));current().pattern="plain";current().preset=id;});};
 $("pattern").onchange=e=>mutate(()=>current().pattern=e.target.value);$("pattern-color").onchange=e=>mutate(()=>current().patternInk=e.target.value);
 $("opening").onchange=e=>mutate(()=>current().opening=e.target.value);
 $("pitch").oninput=e=>$("pitch-label").textContent=e.target.value+" mm";$("pitch").onchange=e=>mutate(()=>current().spacing=Number(e.target.value));
@@ -111,12 +111,10 @@ function insertStrokes(paths){
 function useShape(outline,strokes,source){mutate(()=>{state.outline=outline;state.shapeSource=source;Object.assign(state.parts.man,{strokes,pattern:"plain"});delete state.parts.man.preset;draft=null;tool="draw";});}
 $("draw-outline").onclick=()=>{draft??=[];render();};
 $("cancel-outline").onclick=()=>{draft=null;render();};
-$("finish-outline").onclick=()=>{try{useShape(drawToOutline(draft),[],"draw");}catch(err){notice(err.message);}};
-$("default-outline").onclick=()=>mutate(()=>{delete state.outline;delete state.shapeSource;Object.assign(state.parts.man,{strokes:[],pattern:"plain",preset:"blank"});draft=null;tool="design";});
+$("finish-outline").onclick=()=>{try{useShape(normalizeOutline(draftShape,{largest:true}),[],"draw");}catch(err){notice(err.message);}};
 canvas.addEventListener("pointerdown",e=>{
   if(gesture||e.button!==0)return;
   if(overview)gesture={view:true,id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,face:e.target.closest("[data-face]")?.dataset.face,moved:false};
-  else if(!draft&&tool==="design")return;
   else gesture={id:e.pointerId,points:[localPoint(e)]};
   canvas.setPointerCapture(e.pointerId);e.preventDefault();
 });
@@ -131,7 +129,7 @@ canvas.addEventListener("pointerup",e=>{
   if(!gesture||gesture.id!==e.pointerId)return;const g=gesture;gesture=null;
   if(g.view){if(!g.moved&&g.face)focusPart(g.face);return;}
   const p=localPoint(e);if(distance(p,g.points.at(-1))>.1)g.points.push(p);$("gesture").replaceChildren();
-  if(draft){if(g.points.length>=2)draft.push(smoothPath(g.points));render();return;}
+  if(draft){draft.push(smoothPath(g.points));render();return;}
   insertStrokes(tool==="stamp"?placed(stampPaths[stamp],...p):g.points.length<2?[ring(...p,.7)]:[smoothPath(g.points)]);
 });
 canvas.addEventListener("pointercancel",()=>{gesture=null;$("gesture")?.replaceChildren();});
@@ -145,7 +143,7 @@ function placePanelArt(lines) {
 }
 let panelLines, panelThreshold;
 function photoPreview(){
-  const level=Number($("contrast").value);$("contrast-label").textContent=level;
+  const level=photo.threshold;
   try{
     if(tab==="house"){
       if(panelThreshold!==level || !panelLines){panelLines=tracePhoto(photo,level);panelThreshold=level;}
@@ -155,19 +153,31 @@ function photoPreview(){
       svg.innerHTML='<defs><clipPath id="panel-mask"><path d="'+shape+'" clip-rule="evenodd"/></clipPath></defs><path d="'+shape+'" fill="#cf8b48" fill-rule="evenodd"/><path d="'+pathData(traced)+'" clip-path="url(#panel-mask)" fill="none" stroke="'+materials[ink]+'" stroke-width="3.3"/>';
       $("trace-status").textContent=t("Fit the icing inside the selected piece.");$("apply-photo").disabled=false;return;
     }
-    traced=traceDesign(photo,level);const svg=$("photo-preview"),p=traced.outline,w=Math.max(...p.map(q=>q[0])),h=Math.max(...p.map(q=>q[1]));
-    svg.setAttribute("viewBox",[-6,-6,w+12,h+12].join(" "));
-    svg.innerHTML='<path fill="#cf8b48" d="'+pathData([p],true)+'"/>'+($("keep-details").checked?'<path fill="none" stroke="'+materials[ink]+'" stroke-width="3.3" d="'+pathData(traced.details.flat())+'"/>':'');
-    $("trace-status").textContent=traced.details.length?t("Interior details")+": "+traced.details.length+(traced.skipped?" · "+t("Add missing details with the icing pen."):""):t("Outline only. Add details with the icing pen.");
-    $("apply-photo").disabled=false;
+    $("apply-photo").disabled=true;
   }catch(err){traced=null;$("photo-preview").replaceChildren();$("trace-status").textContent=t(err.message);$("apply-photo").disabled=true;}
 }
-$("image-file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{photo=await readPhoto(f);panelLines=null;panelThreshold=null;
-    const house=tab==="house";$("place-art").hidden=!house;$("keep-details").closest("label").hidden=house;$("outline-instructions").hidden=house;
-    $("import-size").value=48;$("import-x").value=50;$("import-y").value=50;$("contrast").value=Math.min(254,photo.threshold);$("keep-details").checked=true;photoPreview();$("photo-dialog").showModal();}catch(err){notice(err.message);}};
-$("contrast").oninput=$("keep-details").onchange=photoPreview;
+let imageRequest=0;
+$("image-file").onchange=async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  const request=++imageRequest, originalPart=partId,originalTab=tab,wasOverview=overview;
+  try{
+    const image=await readPhoto(file);
+    if(request!==imageRequest||originalPart!==partId||originalTab!==tab||wasOverview!==overview)return;
+    if(tab==="man"){
+      const result=traceDesign(image,image.threshold);
+      const icing=result.details.flatMap((paths,i)=>paths.map(points=>({...stroke(ink,points),sourceDetail:i+1})));
+      useShape(result.outline,icing,"picture");
+      notice(result.skipped?"Add missing details with the icing pen.":"Your cookie is ready. Draw or stamp some icing!");
+    }else{
+      photo=image;panelLines=null;panelThreshold=null;
+      $("import-size").value=48;$("import-x").value=50;$("import-y").value=50;
+      photoPreview();
+      if(traced)$("photo-dialog").showModal();else notice($("trace-status").textContent);
+    }
+  }catch(err){notice(err.message);}
+};
 for(const id of ["import-x","import-y","import-size"])$(id).oninput=photoPreview;
-$("apply-photo").onclick=()=>{if(!traced)return;if(tab==="house"){if(insertStrokes(traced))$("photo-dialog").close();return;}const strokes=$("keep-details").checked?traced.details.flatMap((paths,i)=>paths.map(points=>({...stroke(ink,points),sourceDetail:i+1}))):[];useShape(traced.outline,strokes,"picture");$("photo-dialog").close();};
+$("apply-photo").onclick=()=>{if(traced&&insertStrokes(traced))$("photo-dialog").close();};
 document.querySelector("[data-close]").onclick=()=>$("photo-dialog").close();
 const designData=()=>({...state,view:{tab,partId,overview}});
 $("save").onclick=()=>{const name=overview?"house-"+state.size:labelFor(state,job);download(name+".gingerbread.json",JSON.stringify(designData(),null,2),"application/json");};

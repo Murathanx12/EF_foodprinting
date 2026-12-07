@@ -79,7 +79,7 @@ function orderAndJoin(paths){
   }return result;
 }
 export function plan(state,id,print={}){
-  const part=print.part??geometry(state,id), cfg=print.settings??state.parts[id], region=solidRegion(part,cfg.opening);
+  const part=print.part??geometry(state,id), cfg=print.settings??state.parts[id], region=print.region??solidRegion(part,cfg.opening);
   const baseLayers=print.baseLayers??(id==="man"?state.manLayers:id==="tree"?1:state.houseLayers);
   const inside=offset(region,-bead/2),wall=contours(inside).map(closed),fill=offset(region,-bead*.92);
   const bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:thickness(i+1),paths:[...wall,...solidRows(part,fill,inside,Boolean(i%2))]}));

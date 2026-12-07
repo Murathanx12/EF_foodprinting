@@ -27,7 +27,7 @@
     }
     return pts.concat(pts.slice(1,-1).reverse().map(([x,y])=>[-x,y]));
   }
-  function traceMask(mask,w,h){
+  function traceMask(mask,w,h,options={}){
     // Follow exposed pixel edges. This avoids seams when many neighboring scanline
     // rectangles share horizontal boundaries at concave shoulders or between legs.
     const edges=new Map(), stride=w+1;
@@ -66,9 +66,9 @@
     if(!shapes.length)throw Error("The image has no closed silhouette.");
     const area=Math.abs(C.Clipper.Area(shapes[0]))/(S*S);
     if(area<30||area>.97*w*h)throw Error("Use one dark figure with a light margin on all sides.");
-    if(shapes.slice(1).some(p=>Math.abs(C.Clipper.Area(p))>.03*area*S*S&&C.Clipper.PointInPolygon(p[0],shapes[0])===0))
+    if(!options.largest && shapes.slice(1).some(p=>Math.abs(C.Clipper.Area(p))>.03*area*S*S&&C.Clipper.PointInPolygon(p[0],shapes[0])===0))
       throw Error("Crop the image to one connected figure.");
-    const simplified=C.Clipper.CleanPolygon(shapes[0],.85*S);
+    const simplified=C.Clipper.CleanPolygon(shapes[0],(options.largest ? .18 : .85)*S);
     if(simplified.length<3) throw Error("The silhouette is too small to trace.");
     return simplified.map(decimal);
   }
