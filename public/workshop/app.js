@@ -1,4 +1,4 @@
-import {newDesign,validateDesign,geometry,panelNames,patterns,materials,colors,stampPaths,placed,stroke,facePreset,distance,ring,thickness} from "./model.js";
+import {newDesign,validateDesign,normalizeOutline,geometry,panelNames,patterns,materials,colors,stampPaths,placed,stroke,facePreset,distance,ring,thickness} from "./model.js";
 import {plan} from "./planner.js";
 import {flat,scene,modelJobs,thumbnail,pathData} from "./render.js";
 import {readPhoto,tracePhoto,simplify} from "./photo.js";
@@ -77,14 +77,6 @@ function insertStrokes(paths){
   const after=plan(state,partId);if(JSON.stringify(after.surface)===JSON.stringify(job.surface)){state=JSON.parse(before);notice("Place the icing inside the cookie, away from the edge or window.");return false}
   edits(before);return true;
 }
-function normalized(points){
-  if(points.length<3)throw Error("Draw a larger closed shape.");
-  const c=globalThis.ClipperLib,raw=points.map(([x,y])=>({X:Math.round(x*100),Y:Math.round(y*100)})),simple=c.Clipper.SimplifyPolygon(raw);
-  if(simple.length!==1||Math.abs(c.Clipper.Area(simple[0]))<10000)throw Error("Draw one clear outline without crossing its edges.");
-  const p=simple[0].map(q=>[q.X/100,q.Y/100]),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
-  const scale=Math.min(128/h,150/w);if(Math.min(w,h)*scale<8)throw Error("Make the outline wider so the nozzle can follow it.");
-  return p.map(q=>[(q[0]-x)*scale,(q[1]-y)*scale]);
-}
 function useOutline(p){mutate(()=>{state.outline=p;state.parts.man.strokes=[];outlineMode=false;tool="draw"});notice("Custom outline applied. Add your icing or pick a top pattern.")}
 $("draw-outline").onclick=()=>{outlineMode=true;tool="draw";render();canvas.scrollIntoView({block:"center",behavior:"instant"});notice("Draw one closed shape on the mat.")};
 $("default-outline").onclick=()=>mutate(()=>{delete state.outline;state.parts.man.strokes=facePreset("classic",geometry(state,"man"));outlineMode=false});
@@ -107,7 +99,7 @@ canvas.addEventListener("pointerup",e=>{
   if(g.view){if(!g.moved&&g.face)focusPart(g.face);return;}
   const p=localPoint(e);$("gesture").innerHTML="";
   try{
-    if(g.outline){useOutline(normalized(simplify(g.points,.65)));return}
+    if(g.outline){useOutline(normalizeOutline(simplify(g.points,.65)));return}
     const paths=tool==="stamp"?placed(stampPaths[$("stamp").value],...p):g.points.length<3?[ring(...p,.7)]:[simplify(g.points,.35)];
     insertStrokes(paths);
   }catch(err){notice(err.message)}
@@ -125,7 +117,7 @@ function photoPreview(retrace){
   $("contrast-label").textContent=level;$("import-size-label").textContent=$("import-size").value+"%";
   try{
     if(retrace){
-      if(outline){const mask=Uint8Array.from(photo.gray,v=>Number(v<=level));photoLines=[normalized(globalThis.FoodPaths.traceMask(mask,photo.w,photo.h).map(([x,y])=>[x,-y]))];}
+      if(outline){const mask=Uint8Array.from(photo.gray,v=>Number(v<=level));photoLines=[normalizeOutline(globalThis.FoodPaths.traceMask(mask,photo.w,photo.h).map(([x,y])=>[x,-y]))];}
       else photoLines=tracePhoto(photo,level);photoError="";
     }
     if(photoError)throw Error(photoError);

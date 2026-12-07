@@ -36,8 +36,8 @@ function canJoin(a,b,region){
 function solidRows(part,region,clearance,flip){
   // Alternate row direction and merge only when the full transfer lies inside the cookie.
   const rows=[],span=flip?part.w:part.h,count=Math.max(1,Math.ceil((span-bead)/2.84)),pitch=(span-bead)/count;
-  for(let i=0;i<count;i++){
-    const v=bead/2+(i+.5)*pitch;
+  for(let i=1;i<count;i++){
+    const v=bead/2+i*pitch;
     const a=flip?[v,-1]:[-1,v], b=flip?[v,part.h+1]:[part.w+1,v];
     const axis=flip?1:0;
     const bits=crop([[int(a),int(b)]],region).map(p=>p[0][axis]<p.at(-1)[axis]?p:p.reverse()).sort((a,b)=>a[0][axis]-b[0][axis]);
