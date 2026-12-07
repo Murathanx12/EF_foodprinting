@@ -1,6 +1,7 @@
 import {bead, colors, geometry, panelNames, thickness, validateDesign} from "./model.js";
 import {beadContours, gcode, plan} from "./planner.js";
 import {panelSTL, zip} from "./files.js";
+import {isCad,cadJob,cadSettings} from "./cad-part.js";
 
 export const inks = ["dough", ...colors];
 export const pieces = {man:"Gingerbread", ...panelNames, tree:"Village tree"};
@@ -20,12 +21,17 @@ export function readBed(ini) {
 }
 
 export function initialSettings(design, id = "man") {
+  if(isCad(design))return cadSettings(design);
   return {id, height:null, base:id === "man" ? design.manLayers : id === "tree" ? 1 : design.houseLayers,
     icing:1, tools:{...design.tools}};
 }
 
 export function printJob(design, settings, bed) {
   const {id,base,icing,height,tools} = settings;
+  if(isCad(design)){
+    if(!inks.every(k=>Number.isInteger(tools?.[k])&&tools[k]>=0&&tools[k]<=3))throw Error("Choose a nozzle between T0 and T3.");
+    return cadJob(design,settings,bed);
+  }
   if (!Object.hasOwn(pieces,id)) throw Error("Choose a printable piece.");
   if (!Number.isInteger(base) || base < 1 || base > 8 || !Number.isInteger(icing) || icing < 0 || icing > 8) {
     throw Error("Use 1–8 base layers and 0–8 icing layers.");

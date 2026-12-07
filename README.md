@@ -6,7 +6,7 @@ The operator bench at `/operator.html` accepts studio files, built-in designs an
 
 Run `npm ci` and `npm test`. For a local event rehearsal, set `GINGERBREAD_OPERATOR_KEY` and `STUDIO_DB` (a private SQLite path outside the public directory), then run `npm start` with Node 24 or later. The local server binds to 127.0.0.1 on port 4197 by default. Vercel stores uploads in private Blob storage with server-only `BLOB_READ_WRITE_TOKEN` and `GINGERBREAD_OPERATOR_KEY`. The previous single-head editor and trials are available at `/bench.html`.
 
-The [glue-free house](public/downloads/slot-house/index.html) uses a captive floor, cross-lapped walls and gables, and four removable roof keys. Download the [design bundle](public/downloads/slot-house/house-kit.zip) for assembly solids and flat STLs, or the [food-printer fit coupon](public/downloads/slot-house/food-coupon.zip) to test the cooled dough with the actual key.
+The [revised interlocking house](public/downloads/slot-house-v2/index.html) uses the seven solids in the updated Fusion assembly. Open `/operator.html?design=slot-house` to choose individual parts or `/operator.html?housePlate=1`, `2` or `3` to start with the base and walls, gables or roofs. Plate settings and toolpaths are in millimetres. The [original keyed house](public/downloads/slot-house/index.html) remains available separately.
 
 [USB bench kit](public/downloads/Gingerbread_USB_Kit.zip) · [Honeycomb comparison](public/downloads/Honeycomb_Comparison.png) · [Pattern sheet](public/downloads/Gingerbread_Concepts.png) · [Bench guide](public/downloads/Bench_Guide.txt)
 

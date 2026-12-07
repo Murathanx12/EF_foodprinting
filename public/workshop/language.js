@@ -1,4 +1,7 @@
 const strings={
+ "Print the interlocking house":["打印拼砌薑餅屋","打印拼装姜饼屋"],
+ "Slice house parts":["切片打印薑餅屋組件","为姜饼屋部件切片"],
+ "Assembly guide and print plates":["組裝步驟同打印排版","组装步骤和打印排版"],
  "See how the glue-free house fits together":["睇吓免黏合薑餅屋點樣砌","看看免粘合姜饼屋怎样组装"],
  "Download the glue-free house kit":["下載免黏合薑餅屋套件","下载免粘合姜饼屋套件"],
  "Pick a cookie, or make your own shape.":["揀一塊曲奇，或者自己畫個形狀。","选一块饼干，或者自己画个形状。"],

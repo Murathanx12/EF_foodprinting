@@ -20,7 +20,7 @@
 </section>
 <div class="controls">
 <section><h2>Selected design</h2>
-<label>Template<select id="template"><option value="classic">Classic baker</option><option value="sweet">Sweet heart</option><option value="blank">Blank cookie</option><option value="tree">Village tree · 100 mm</option><option value="house">Display house</option><option value="mini">Mini house</option></select></label>
+<label>Template<select id="template"><option value="classic">Classic baker</option><option value="sweet">Sweet heart</option><option value="blank">Blank cookie</option><option value="tree">Village tree · 100 mm</option><option value="house">Display house</option><option value="mini">Mini house</option><option value="slot-house">Revised interlocking house · CAD parts</option></select></label>
 <label>Print piece<select id="piece"></select></label>
 <button type="button" id="open-file">Open studio design or saved plate</button><input id="file" type="file" accept=".json,application/json" hidden>
 <details id="inbox"><summary>Visitor uploads</summary>
@@ -38,13 +38,13 @@
 <button id="save" class="link">Save editable plate</button><p id="export-status" class="status" role="status"></p></section></div></div>
 <aside><h2>Registered single-piece kits</h2>
 <p class="hint" id="native-description">Print each piece on a separate registered plate. Each folder includes its native-size STL, PrusaSlicer preset and ordered food and air passes.</p>
-<div><label>Pieces<select id="native-kind"><option value="piece">Selected piece</option><option value="house">Complete house · seven pieces</option><option value="village">House and village tree · eight pieces</option></select></label><label id="native-tree-label" hidden>Village tree height<select id="native-tree"><option value="100">100 mm · event size</option><option value="43">43 mm · original</option></select></label><button id="native-kit">Download single-piece kit</button></div><p class="status" id="native-status" role="status"></p></aside>
-<aside><h2>Workshop resources</h2><div><a href="/help/">Studio walkthroughs ↗</a><a href="/bench.html">Legacy bench tools ↗</a><a href="/downloads/workshop/one-vs-two-syringe.zip" download>One vs. two syringe trial ↓</a><a href="/downloads/slot-house/house-kit.zip" download>Interlocking house · Fusion and print files ↓</a></div></aside>
+<div><label>Pieces<select id="native-kind"><option value="piece">Selected piece</option><option value="house">Legacy display or mini house · seven pieces</option><option value="village">Legacy house and village tree · eight pieces</option></select></label><label id="native-tree-label" hidden>Village tree height<select id="native-tree"><option value="100">100 mm · event size</option><option value="43">43 mm · original</option></select></label><button id="native-kit">Download single-piece kit</button></div><p class="status" id="native-status" role="status"></p></aside>
+<aside><h2>Workshop resources</h2><div><a href="/downloads/slot-house-v2/">Revised interlocking house · assembly and print files ↗</a><a href="/downloads/slot-house/">Original interlocking house ↗</a><a href="/help/">Studio walkthroughs ↗</a><a href="/bench.html">Legacy bench tools ↗</a><a href="/downloads/workshop/one-vs-two-syringe.zip" download>One vs. two syringe trial ↓</a></div></aside>
 </main><footer>Elevate Foods Technology Limited · Food printing bench</footer>
 <dialog id="picker" aria-labelledby="picker-title">
 <div class="section-head"><h2 id="picker-title">Add a design</h2><button type="button" id="close-picker" aria-label="Close design picker">×</button></div>
 <label>Design source<select id="add-source"><option value="template">Studio template</option><option value="upload">Visitor upload</option><option value="file">Design or plate file</option></select></label>
-<div id="pick-template"><label>Template<select id="new-template"></select></label><label>Print piece<select id="new-piece"></select></label></div>
+<div id="pick-template"><label>Template<select id="new-template"></select></label><label>Print piece<select id="new-piece"></select></label><div id="cad-picker-preview" hidden><svg aria-label="Native CAD contours" role="img"></svg><p class="hint" id="cad-picker-size"></p></div></div>
 <div id="pick-upload" hidden><label>Operator key<input type="password" id="new-key" autocomplete="off"></label><button type="button" id="new-load">Load visitor uploads</button><label>Uploaded design<select id="new-upload"></select></label></div>
 <div id="pick-file" hidden><label>Studio or plate file<input type="file" id="new-file" accept=".json,application/json"></label></div>
 <p id="picker-status" class="status" role="status"></p><button id="add-confirm" class="primary">Add to plate</button>

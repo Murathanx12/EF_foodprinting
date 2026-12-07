@@ -1,5 +1,6 @@
 const translations = {
   yue: {
+    earlier:"較早版本，包含十一個組件。",revised:"睇新版薑餅屋",
     title:"榫接薑餅屋", back:"返工作室", lead:"十一塊平面組件砌成一間屋，四支小插銷固定屋頂。", assembled:"組裝圖", exploded:"分解圖", views:"薑餅屋視圖",
     dimensions:"牆框 160 × 138 毫米 · 餅片厚 4.8 毫米 · 榫槽闊 6.0 毫米",
     kit:"下載薑餅屋套件", card:"儲存組裝圖片", pdf:"組裝指南（PDF）", coupon:"試配件（STL）", foodCoupon:"食物打印機試配檔（ZIP）", steps:"組裝薑餅屋",
@@ -11,6 +12,7 @@ const translations = {
     a1:"地板榫頭插入兩塊側牆。",a2:"前後兩塊山牆同兩邊側牆扣合。",a3:"兩塊屋頂套住定位榫同榫片。",a4:"插銷橫穿屋頂上方嘅榫片。",zoom:"放大",altAssembled:"組裝好嘅薑餅屋模型，可以見到拱門、側窗同屋頂插銷。",altExploded:"薑餅屋分解圖，列出地板、兩塊側牆、兩塊山牆、兩塊屋頂同四支插銷。"
   },
   zh: {
+    earlier:"早期版本，共十一个组件。",revised:"查看新版姜饼屋",
     title:"榫接姜饼屋", back:"返回工作室", lead:"十一块平面组件拼成一座小屋，四根小插销固定屋顶。", assembled:"组装图", exploded:"分解图", views:"姜饼屋视图",
     dimensions:"墙框 160 × 138 毫米 · 板厚 4.8 毫米 · 榫槽宽 6.0 毫米",
     kit:"下载姜饼屋套件",card:"保存组装图片",pdf:"组装指南（PDF）",coupon:"试配件（STL）",foodCoupon:"食品打印机试配文件（ZIP）",steps:"组装姜饼屋",
@@ -41,6 +43,7 @@ function sync() {
   document.title=words.title+" | Elevate Foods";
   document.querySelectorAll("[data-i]").forEach(el=>el.textContent=words[el.dataset.i]);
   document.querySelectorAll(".return-link").forEach(el=>el.href="../../?design=house&lang="+language);
+  document.getElementById("revised").href="../slot-house-v2/?lang="+language;
   document.querySelectorAll("[data-view]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.view===view)));
   document.getElementById("views").setAttribute("aria-label",words.views);
   picture.src=view+".webp";picture.alt=view==="assembled"?words.altAssembled:words.altExploded;

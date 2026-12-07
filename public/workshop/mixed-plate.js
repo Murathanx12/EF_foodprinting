@@ -2,8 +2,10 @@ import {beadContours,gcode} from "./planner.js";
 import {panelSTL,zip} from "./files.js";
 import {thickness,validateDesign} from "./model.js";
 import {footprintError,inks,loadLayout,pieces,printJob,passName} from "./plate.js";
+import {isCad,cadPart,cadSettings,cadMesh} from "./cad-part.js";
 
 export const maxObjects=48;
+export const partName=o=>isCad(o.design)?o.design.name:pieces[o.settings.id];
 export function item(design,settings,name,center,angle,bed) {
   if (!Array.isArray(center)||center.length!==2||!center.every(Number.isFinite)) throw Error("Enter both center coordinates.");
   if (!Number.isFinite(angle)) throw Error("Enter a rotation in degrees.");
@@ -69,14 +71,15 @@ export function allPasses(objects) {
   for(const o of objects) for(const l of o.job.layers) {
     const tool=o.settings.tools[l.ink],key=l.z.toFixed(4)+":"+l.ink+":"+tool;
     if(!groups.has(key))groups.set(key,{z:l.z,ink:l.ink,tool,sections:[]});
-    groups.get(key).sections.push({o,paths:l.paths});
+    groups.get(key).sections.push({o,paths:l.paths,flowScale:l.flowScale??1});
   }
   return [...groups.values()].sort((a,b)=>a.z-b.z || inks.indexOf(a.ink)-inks.indexOf(b.ink) || a.tool-b.tool);
 }
 export const groupName=(pass,i)=>passName(pass,i,{[pass.ink]:pass.tool});
 export function groupCode(group,bed,air=false) {
   const paths=group.sections.flatMap(({o,paths})=>paths.map(path=>transform(path,o,bed)));
-  return gcode({part:{id:"food-plate",w:bed.width,h:bed.height}},{...group,paths},
+  const flowScales=group.sections.some(s=>s.flowScale!==1)?group.sections.flatMap(s=>s.paths.map(()=>s.flowScale)):undefined;
+  return gcode({part:{id:"food-plate",w:bed.width,h:bed.height}},{...group,paths,flowScales},
     {center:[bed.width/2,bed.height/2],tools:{[group.ink]:group.tool}},air);
 }
 function joinSTLs(meshes) {
@@ -91,11 +94,13 @@ export function mixedMesh(objects,bed,kind,tool=null) {
   const meshes=[];
   for(const o of objects){
     const {job,settings}=o,base=kind==="base";
+    if(base && isCad(o.design) && o.design.mesh){meshes.push(cadMesh(o.design,job,o.center,o.angle));continue;}
     const lines=base ? [] : job.surface.filter(l=>(kind==="icing" || kind===l.ink) && (tool===null || settings.tools[l.ink]===tool)).flatMap(l=>l.paths);
     if(!base && !lines.length)continue;
     const region=(base?job.region:beadContours(lines)).map(r=>transform(r,o,bed));
+    const baseTop=job.bases.at(-1).z;
     meshes.push(panelSTL({part:{h:bed.height},region,baseLayers:job.baseLayers},
-      base?job.baseLayers:job.baseLayers+job.icingCount,base?0:thickness(job.baseLayers)));
+      job.baseLayers,base?0:baseTop,base?baseTop:job.layers.at(-1).z));
   }
   return joinSTLs(meshes);
 }
@@ -109,10 +114,14 @@ export function writePlate(objects) {
   return JSON.stringify({format:"elevate-food-plate-v2",designs,objects:records});
 }
 export function readPlate(data,bed,name) {
+  if(isCad(data)){
+    const design=cadPart(data);
+    return [item(design,cadSettings(design),name||design.name,[bed.width/2,bed.height/2],0,bed)];
+  }
   if(data?.format==="elevate-food-plate-v2"){
     if(!Array.isArray(data.objects)||!data.objects.length||data.objects.length>maxObjects||
       !Array.isArray(data.designs)||data.designs.length>maxObjects)throw Error("Choose a valid saved plate.");
-    const designs=data.designs.map(validateDesign);
+    const designs=data.designs.map(d=>isCad(d)?cadPart(d):validateDesign(d));
     const objects=data.objects.map(o=>{
       if(!Number.isInteger(o?.design)||!designs[o.design]||!o.settings)throw Error("An object has an invalid design reference.");
       return item(designs[o.design],o.settings,o.name,o.center,o.angle,bed);
@@ -140,8 +149,9 @@ export function mixedKit(objects,bed,ini) {
     "Machine profile "+bed.width+" × "+bed.height+" mm · nozzle 3 mm · nominal bead 3.3 mm.",
     "Register each active nozzle to the same physical origin. Confirm the valve, bed zero and idle head clearance with the numbered dispensing-off air traces.",
     "Keep the plate registered for all food passes. Print the numbered files in order. Each file deposits one material from one tool at one physical Z height. Reload the paste when a nozzle is assigned to multiple colors.",
+    ...(objects.some(o=>isCad(o.design)&&o.job.bases.some(b=>b.flowScale!==undefined))?["Additional CAD passes divide the original commanded extrusion by layer thickness. Check actual paste flow with the current recipe and pressure."]:[]),
     "Import the STL files as parts of one object, preserving their shared XY and Z registration. The INI is the original machine reference; the supplied food passes implement the saved layout.",
-    "",...objects.map((o,i)=>(i+1)+". "+o.name+" · "+pieces[o.settings.id]+" · "+o.job.part.w.toFixed(1)+" × "+o.job.part.h.toFixed(1)+" mm · center "+o.center.map(n=>n.toFixed(1)).join(", ")+" · "+o.angle.toFixed(1)+"° · "+o.job.baseLayers+" base / "+o.job.icingCount+" icing layers"),
+    "",...objects.map((o,i)=>(i+1)+". "+o.name+" · "+partName(o)+" · "+o.job.part.w.toFixed(1)+" × "+o.job.part.h.toFixed(1)+" mm · center "+o.center.map(n=>n.toFixed(1)).join(", ")+" · "+o.angle.toFixed(1)+"° · "+o.job.baseLayers+" base / "+o.job.icingCount+" icing layers · finished Z "+o.job.layers.at(-1).z.toFixed(3)+" mm"),
     "",...order
   ].join("\n");
   return zip(files);

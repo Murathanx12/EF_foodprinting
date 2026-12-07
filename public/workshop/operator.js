@@ -1,16 +1,34 @@
 ﻿import {newDesign,facePreset,geometry,materials,panelNames} from "./model.js";
-import {artwork,defs} from "./render.js";
+import {artwork,defs,pathData} from "./render.js";
+import {isCad,cadPart,cadBounds,cadSettings,cadCatalog} from "./cad-part.js";
 import {download,kit} from "./files.js";
 import {initialSettings,inks,pieces,printJob,readBed} from "./plate.js";
-import {allPasses,arrangeObjects,groupCode,groupName,item,maxObjects,mixedKit,mixedMesh,objectError,placeNew,readPlate,transform,writePlate} from "./mixed-plate.js";
+import {allPasses,arrangeObjects,groupCode,groupName,item,maxObjects,mixedKit,mixedMesh,objectError,partName,placeNew,readPlate,transform,writePlate} from "./mixed-plate.js";
 
 const $=id=>document.getElementById(id);
 const option=(label,value)=>new Option(label,value);
 const exportIds=["kit","base-stl","icing-stl","food","air","save"];
-const templates={classic:"Classic baker",sweet:"Sweet heart",blank:"Blank cookie",tree:"Village tree",house:"Display house",mini:"Mini house"};
+const templates={classic:"Classic baker",sweet:"Sweet heart",blank:"Blank cookie",tree:"Village tree",house:"Display house",mini:"Mini house","slot-house":"Revised interlocking house"};
 const inkLabels={dough:"Dough",white:"White",green:"Green",red:"Red"};
 let objects=[],selected=-1,bed,ini,drag=null,draftError="",savedUploads=[],listRequest=0,pickRequest=0;
 const active=()=>objects[selected];
+let cadParts=[],catalogLoad;
+const originalOptions=()=>Object.entries(pieces).map(([id,name])=>option(name,id));
+const cadOptions=()=>cadParts.map((part,i)=>option(part.name,String(i)));
+function catalog(){
+  if(cadParts.length)return Promise.resolve(cadParts);
+  if(!catalogLoad)catalogLoad=fetch(cadCatalog).then(async response=>{
+    if(!response.ok)throw Error("The revised house parts could not be loaded.");
+    const data=await response.json();
+    if(!Array.isArray(data)||!data.length)throw Error("The revised house parts list is empty.");
+    cadParts=data.map(cadPart);return cadParts;
+  }).finally(()=>{catalogLoad=undefined;});
+  return catalogLoad;
+}
+function makeCad(design){
+  const {w,h}=cadBounds(design),angle=h>bed.height&&w<=bed.height&&h<=bed.width?90:0;
+  return item(design,cadSettings(design),design.name,[bed.width/2,bed.height/2],angle,bed);
+}
 const round=n=>Number(n.toFixed(2));
 function msg(id,text="",error=false){$(id).textContent=text;$(id).classList.toggle("error",error);}
 function defaultSettings(design,id){
@@ -19,6 +37,10 @@ function defaultSettings(design,id){
   return settings;
 }
 function newTemplate(kind,id){
+  if(kind==="slot-house"){
+    const part=cadParts[Number(id??0)];if(!part)throw Error("Select a revised house part.");
+    return makeCad(part);
+  }
   const design=newDesign(kind==="mini"?"mini":"display");
   if(["classic","sweet","blank"].includes(kind)){
     design.parts.man.strokes=facePreset(kind,geometry(design,"man"));
@@ -39,21 +61,27 @@ function treeOptions(){
 function syncSelected(){
   draftError="";const o=active();
   for(const id of ["selected","piece","center-x","center-y","rotation","height","size","base","icing","arrange","copies","apply-count","add-copy","remove-copy","native-kit",...inks.map(k=>"tool-"+k)])$(id).disabled=!o;
-  $("selected").replaceChildren(...objects.map((v,i)=>option((i+1)+". "+v.name+" · "+pieces[v.settings.id],String(i))));
+  $("selected").replaceChildren(...objects.map((v,i)=>option((i+1)+". "+v.name+(isCad(v.design)?"":" · "+partName(v)),String(i))));
   $("selected").value=String(selected);
   if(o){
     const s=o.settings;
-    const selectedTemplate=Object.keys(templates).find(key=>templates[key]===o.name);
+    const cad=isCad(o.design),selectedTemplate=cad?"slot-house":Object.keys(templates).find(key=>templates[key]===o.name);
     const external=$("template").querySelector('option[value="external"]');
     external?.remove();
     if(!selectedTemplate){const entry=option(o.name,"external");entry.disabled=true;$("template").add(entry);}
-    $("template").value=selectedTemplate||"external";$("piece").value=s.id;
+    $("template").value=selectedTemplate||"external";$("piece").replaceChildren(...(cad?cadOptions():originalOptions()));
+    if(cad){
+      const index=cadParts.findIndex(p=>p.name===o.design.name);
+      if(index<0)$("piece").add(option(o.design.name,"saved"));
+      $("piece").value=index<0?"saved":String(index);
+    }else $("piece").value=s.id;
     $("size").value=s.height===null?"original":[100,128,150].includes(s.height)?String(s.height):"custom";
-    $("size").querySelector('option[value="original"]').textContent="Original design · "+round(geometry({...o.design,houseLayers:s.base},s.id).h)+" mm";
+    $("size").querySelector('option[value="original"]').textContent="Original design · "+round(cad?cadBounds(o.design).h:geometry({...o.design,houseLayers:s.base},s.id).h)+" mm";
     $("custom-label").hidden=$("size").value!=="custom";$("height").value=round(o.job.part.h);
-    $("base").value=s.base;$("icing").value=s.icing;
-    for(const ink of inks)$("tool-"+ink).value=s.tools[ink];
-    $("native-description").textContent="Each piece prints separately at the work file’s original center (X"+o.design.center[0]+" Y"+o.design.center[1]+"). Uses the work file’s dimensions and layer counts, the selected design’s nozzle assignments and the chosen village tree height.";
+    $("base").min=cad?cadSettings(o.design).base:1;$("base").max=cad?Math.max(8,cadSettings(o.design).base):8;
+    $("base").value=s.base;$("icing").value=s.icing;$("icing").disabled=cad;$("native-kit").disabled=cad;
+    for(const ink of inks){$("tool-"+ink).value=s.tools[ink];$("tool-"+ink).disabled=cad&&ink!=="dough";}
+    $("native-description").textContent=cad?"Use Export plate for this CAD part. The revised house guide contains its native CAD files.":"Each piece prints separately at the work file’s original center (X"+o.design.center[0]+" Y"+o.design.center[1]+"). Uses the work file’s dimensions and layer counts, the selected design’s nozzle assignments and the chosen village tree height.";
   }else{$("summary").textContent="Empty plate";$("template").selectedIndex=-1;}
   treeOptions();msg("export-status");msg("design-status");msg("native-status");render();
 }
@@ -81,7 +109,7 @@ function render(){
   $("bed").innerHTML=defs+grid+preview.join("")+picked.join("");
   if(o){
     const w=o.job.part.w*(sizing?drag.factor:1),h=o.job.part.h*(sizing?drag.factor:1);
-    $("summary").textContent=objects.length+" "+(objects.length===1?"piece":"pieces")+" · selected "+round(w)+" × "+round(h)+" mm";
+    $("summary").textContent=objects.length+" "+(objects.length===1?"piece":"pieces")+" · selected "+round(w)+" × "+round(h)+" mm"+(isCad(o.design)?" · "+round(o.design.thickness)+" mm thick":"");
     $("center-x").value=round(o.center[0]);$("center-y").value=round(o.center[1]);$("rotation").value=round(o.angle);
   }else{for(const id of ["center-x","center-y","rotation"])$(id).value="";}
   const passes=allPasses(objects),prev=$("pass").selectedIndex;
@@ -184,9 +212,34 @@ function pickerSource(){
   for(const value of ["template","upload","file"])$("pick-"+value).hidden=value!==src;
   msg("picker-status");
 }
-function openPicker(){
+function showCadPreview(){
+  const part=cadParts[Number($("new-piece").value)],wrap=$("cad-picker-preview");
+  wrap.hidden=$("new-template").value!=="slot-house"||!part;
+  if(wrap.hidden)return;
+  const {w,h,x0,y1}=cadBounds(part),svg=wrap.querySelector("svg");
+  svg.setAttribute("viewBox",[-5,-5,w+10,h+10].join(" "));
+  const rings=part.loops.map(loop=>loop.map(([x,y])=>[x-x0,y1-y]));
+  svg.innerHTML='<path d="'+pathData(rings,true)+'" fill="#ce945d" fill-rule="evenodd" stroke="#804b2b" stroke-width=".75"/>';
+  $("cad-picker-size").textContent=round(w)+" × "+round(h)+" × "+round(part.thickness)+" mm · "+cadSettings(part).base+" food-printing layers";
+}
+async function pickerTemplate(){
+  $("cad-picker-preview").hidden=true;
+  const k=$("new-template").value;
+  if(k!=="slot-house"){
+    $("new-piece").replaceChildren(...originalOptions());
+    $("new-piece").value=k==="house"||k==="mini"?"front":k==="tree"?"tree":"man";
+    msg("picker-status");return;
+  }
+  $("new-piece").replaceChildren();msg("picker-status","Loading CAD parts…");
+  try{
+    await catalog();if($("new-template").value!==k)return;
+    $("new-piece").replaceChildren(...cadOptions());showCadPreview();msg("picker-status");
+  }catch(e){if($("new-template").value===k)msg("picker-status",e.message,true);}
+}
+function openPicker(house=false){
   $("new-key").value=$("key").value;listOptions($("new-upload"),savedUploads);
-  $("new-file").value="";$("add-source").value="template";pickerSource();$("picker").showModal();
+  $("new-file").value="";$("add-source").value="template";if(house===true)$("new-template").value="slot-house";
+  pickerSource();pickerTemplate();$("picker").showModal();
 }
 async function addPicked(){
   const req=++pickRequest;$("add-confirm").disabled=true;
@@ -196,7 +249,10 @@ async function addPicked(){
     else if(src==="upload"){
       const id=$("new-upload").value;if(!id)throw Error("Choose a visitor upload.");
       const record=await fetchDesign($("new-key").value,id);next=readPlate(record.design,bed,"Visitor "+id);
-    }else next=[newTemplate($("new-template").value,$("new-piece").value)];
+    }else {
+      const k=$("new-template").value;if(k==="slot-house")await catalog();
+      next=[newTemplate(k,$("new-piece").value)];
+    }
     if(req!==pickRequest||!$("picker").open)return;
     append(next);$("picker").close();$("bed").focus({preventScroll:true});
   }catch(e){if(req===pickRequest)msg("picker-status",e.message,true);}
@@ -206,16 +262,22 @@ function wire(){
   const options=()=>Object.entries(pieces).map(([id,name])=>option(name,id));
   $("piece").replaceChildren(...options());$("new-piece").replaceChildren(...options());
   $("new-template").replaceChildren(...Object.entries(templates).map(([k,v])=>option(v,k)));
-  $("new-template").onchange=()=>{const k=$("new-template").value;$("new-piece").value=k==="house"||k==="mini"?"front":k==="tree"?"tree":"man";};
+  $("new-template").onchange=pickerTemplate;$("new-piece").onchange=showCadPreview;
   for(const ink of inks){
     const l=document.createElement("label"),t=document.createElement("span"),sw=document.createElement("i"),sel=document.createElement("select");
     sw.className="swatch";sw.style.backgroundColor=materials[ink];t.append(sw,inkLabels[ink]);sel.id="tool-"+ink;
     for(let n=0;n<4;n++)sel.add(option("T"+n,n));
     l.append(t,sel);$("tools").append(l);sel.onchange=()=>{active().settings.tools[ink]=Number(sel.value);render();};
   }
-  $("template").onchange=e=>replaceSelected(newTemplate(e.target.value));
+  $("template").onchange=async e=>{
+    const k=e.target.value;
+    try{if(k==="slot-house")await catalog();if($("template").value===k)replaceSelected(newTemplate(k));}
+    catch(err){syncSelected();msg("design-status",err.message,true);}
+  };
   $("piece").onchange=e=>{
-    const old=active(),s=defaultSettings(old.design,e.target.value);s.tools={...old.settings.tools};
+    const old=active();
+    if(isCad(old.design)){const d=cadParts[Number(e.target.value)];if(d)replaceSelected(makeCad(d));return;}
+    const s=defaultSettings(old.design,e.target.value);s.tools={...old.settings.tools};
     replaceSelected(item(old.design,s,old.name,old.center,old.angle,bed));
   };
   for(const id of ["size","base","icing","height"])$(id).onchange=updateGeometry;
@@ -247,6 +309,7 @@ function wire(){
     try{
       const file=e.target.files[0];if(!file)return;
       const {data,items}=await fileData(file);
+      if(items.some(o=>isCad(o.design)))await catalog().catch(()=>{});
       if(data.format==="elevate-food-plate-v1"||data.format==="elevate-food-plate-v2"){objects=items;select(0);}else replaceSelected(items[0]);
       msg("design-status","Loaded "+file.name);
     }catch(err){msg("design-status",err.message,true);}finally{e.target.value="";}
@@ -293,5 +356,14 @@ try{
   const response=await fetch("/workshop/machine.ini");if(!response.ok)throw Error("Could not load the machine profile.");
   ini=await response.text();bed=readBed(ini);$("bed").setAttribute("viewBox","0 0 "+bed.width+" "+bed.height);
   $("bed-size").textContent=bed.width+" × "+bed.height+" mm";$("height").max=Math.floor(Math.hypot(bed.width,bed.height));
-  wire();append([newTemplate("classic")]);$("signin").querySelector("button").disabled=false;
+  wire();$("signin").querySelector("button").disabled=false;
+  const query=new URLSearchParams(location.search),batch=query.get("housePlate");
+  if(batch!==null){
+    syncSelected();if(!/^[1-3]$/.test(batch))throw Error("Choose a house plate numbered 1–3.");
+    const plateResponse=await fetch("/downloads/slot-house-v2/plate-"+batch+".json");
+    if(!plateResponse.ok)throw Error("The requested house plate could not be opened.");
+    objects=readPlate(await plateResponse.json(),bed);
+    await catalog().catch(()=>{});select(0);
+  }else if(query.get("design")==="slot-house"){syncSelected();openPicker(true);}
+  else append([newTemplate("classic")]);
 }catch(e){msg("layout-status",e.message,true);for(const id of exportIds)$(id).disabled=true;}

@@ -26,21 +26,21 @@ export function download(name,data,type="text/plain"){
   const a=document.createElement("a"),url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
-function binarySTL(faces){
+export function binarySTL(faces){
   const buf=new Uint8Array(84+50*faces.length),v=new DataView(buf.buffer);v.setUint32(80,faces.length,true);
   faces.forEach(([a,b,c],i)=>{
     const ab=b.map((n,j)=>n-a[j]),ac=c.map((n,j)=>n-a[j]);
     const cross=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],len=Math.hypot(...cross)||1;
-    [...cross.map(n=>n/len),...a,...b,...c].forEach((n,j)=>v.setFloat32(84+50*i+4*j,n,true));
+    [...cross.map(n=>n/len),...a,...b,...c].forEach((n,j)=>v.setFloat32(84+50*i+4*j,n===0?0:n,true));
   });return buf;
 }
 // Triangulate each shell with its own holes. Islands inside openings form separate shells.
-export function panelSTL(job,layers=job.baseLayers,bottom=0){
+export function panelSTL(job,layers=job.baseLayers,bottom=0,top=thickness(layers)){
   const C=globalThis.ClipperLib,clip=new C.Clipper(),tree=new C.PolyTree();
   const paths=job.region.map(r=>r.map(([x,y])=>({X:Math.round(x*1000),Y:Math.round(y*1000)})));
   clip.AddPaths(paths,C.PolyType.ptSubject,true);
   clip.Execute(C.ClipType.ctUnion,tree,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
-  const faces=[],z=thickness(layers),vertex=(p,height)=>[p.X/1000,job.part.h-p.Y/1000,height];
+  const faces=[],z=top,vertex=(p,height)=>[p.X/1000,job.part.h-p.Y/1000,height];
   function shell(node){
     const holes=node.Childs(),rings=[node,...holes].map(n=>C.Clipper.CleanPolygon(n.Contour(),.5)).filter(r=>r.length>=3);
     if(rings.length){

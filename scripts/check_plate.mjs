@@ -176,3 +176,99 @@ for(const height of [100,43]){
  assert(Object.keys(members).some(k=>k.startsWith("tree/food/")&&k.endsWith(".gcode")));
 }
 console.log("Native village tree ZIP confirms actual 100 mm and original 43 mm STL, SVG and editable settings.");
+
+const {cadPart,cadBounds,cadSettings}=await import("../public/workshop/cad-part.js");
+const {planBaseLayers}=await import("../public/workshop/planner.js");
+const catalog=JSON.parse(readFileSync(new URL("../public/downloads/slot-house-v2/parts.json",import.meta.url),"utf8"));
+assert.equal(catalog.length,7);
+for (const row of catalog) {
+  const native=cadPart(row),cfg=cadSettings(native);
+  const o=item(native,cfg,row.name,[225,100],9,bed);
+  assert.equal(objectError([o],bed),"");
+  const elev=row.print_layers.map(l=>l.z_to);
+  assert.deepEqual(o.job.bases.map(l=>l.z),elev);
+  assert.deepEqual(elev,[2.5,row.thickness>4.9?5:4.8]);
+  const bounds=cadBounds(native);
+  for(const [i,l] of row.print_layers.entries()){
+    const C=globalThis.ClipperLib,region=[],clip=new C.Clipper();
+    clip.AddPaths(l.loops.map(loop=>loop.map(([x,y])=>({X:Math.round((x-bounds.x0)*1000),Y:Math.round((bounds.y1-y)*1000)}))),C.PolyType.ptSubject,true);
+    clip.Execute(C.ClipType.ctUnion,region,C.PolyFillType.pftEvenOdd,C.PolyFillType.pftEvenOdd);
+    assert.deepEqual(o.job.bases[i].paths,planBaseLayers(o.job.part,region,[i])[0].paths,row.name+" native section "+i);
+  }
+  const output=mixedMesh([o],bed,"base"),v=new DataView(output.buffer,output.byteOffset,output.byteLength);
+  assert.equal(v.getUint32(80,true),row.mesh.faces.length);
+  const a=9*Math.PI/180;
+  row.mesh.faces.forEach((face,i)=>face.forEach((idx,j)=>{
+    const pt=row.mesh.vertices[idx],x=pt[0]-bounds.x0-bounds.w/2,y=pt[1]-bounds.y1+bounds.h/2;
+    const actual=[0,1,2].map(k=>v.getFloat32(84+i*50+12+j*12+k*4,true));
+    [225+x*Math.cos(a)-y*Math.sin(a),100+x*Math.sin(a)+y*Math.cos(a),pt[2]].forEach((expected,k)=>near(expected,actual[k]));
+  }));
+  const opened=readPlate(JSON.parse(writePlate([o])),bed);
+  assert.deepEqual(mixedMesh(opened,bed,"base"),output);
+}
+const section=w=>[[[0,0],[w,0],[w,20],[0,20]]];
+const wedge=cadPart({name:"Tapered regression wall",thickness:5,constant_section:false,loops:section(30),
+ mesh:{vertices:[[0,0,0],[40,0,0],[40,20,0],[0,20,0],[0,0,5],[20,0,5],[20,20,5],[0,20,5]],
+ faces:[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]]},
+ print_layers:[{z_from:0,z_to:2.5,sample_z:1.25,loops:section(35)},{z_from:2.5,z_to:5,sample_z:3.75,loops:section(25)}]});
+for(const n of [2,3,8]){
+ const o=item(wedge,{...cadSettings(wedge),base:n},wedge.name,[225,100],0,bed);
+ assert.equal(o.job.bases.length,n);near(o.job.bases.at(-1).z,5);
+ o.job.bases.forEach((l,i)=>{
+   const mid=5*(i+.5)/n;
+   near(l.z,5*(i+1)/n);
+   near(Math.max(...l.paths.flat().map(p=>p[0])),40-4*mid-1.65);
+ });
+}
+console.log("Seven revised house parts retain every native STL facet and both CAD midplane toolpaths. A tapered solid retains physical thickness and correct midpoint contours at 2, 3 and 8 passes.");
+
+const baseCad=cadPart(catalog[0]),twoPass=item(baseCad,cadSettings(baseCad),baseCad.name,[150,100],0,bed);
+const fourPass=item(baseCad,{...cadSettings(baseCad),base:4},baseCad.name,[150,100],0,bed);
+const passE=code=>{
+ const xy=code.split("\n").filter(l=>/^G1 X[\d.]+ Y[\d.]+ E/.test(l));
+ return Number(xy.at(-1).match(/ E([\d.]+)/)[1]);
+};
+const amount=o=>allPasses([o]).reduce((sum,p)=>sum+passE(groupCode(p,bed)),0);
+near(amount(twoPass),amount(fourPass));assert.deepEqual(fourPass.job.bases.map(l=>l.flowScale),[.5,.5,.5,.5]);
+const companionDesign=newDesign(),companion=item(companionDesign,{...initialSettings(companionDesign),height:75,tools:{dough:1,red:1,white:1,green:1}},"Cookie",[335,100],0,bed);
+assert.equal(objectError([fourPass,companion],bed),"");
+const p=allPasses([fourPass,companion]).find(l=>l.z===2.5&&l.ink==="dough");
+assert.equal(p.sections.length,2);
+near(passE(groupCode(p,bed)),p.sections.reduce((sum,s)=>sum+passE(groupCode({...p,sections:[s]},bed)),0));
+for(const s of p.sections) {
+ const length=s.paths.map(line=>transform(line,s.o,bed)).reduce((a,line)=>a+line.slice(1).reduce((b,pt,i)=>{
+   const d=Math.hypot(pt[0]-line[i][0],pt[1]-line[i][1]);return b+(d<.001?0:d);
+ },0),0);
+ near(passE(groupCode({...p,sections:[s]},bed)),length*1.004*(s.o===fourPass?.5:1));
+}
+const thin=cadPart(catalog.find(p=>p.name.includes("Front gable")));
+const custom=item(thin,{...cadSettings(thin),base:3},thin.name,[225,100],0,bed);
+near(custom.job.bases.reduce((sum,l)=>sum+l.flowScale,0),2);
+console.log("Additional CAD layers preserve the default total commanded E for a constant-section part. Mixed passes retain each object's extrusion dose separately.");
+
+// Exact BRep/plane intersection areas at 25% and 75% of panel thickness.
+// All seven source solids have a constant or linear area response between these sections.
+const {cadSection}=await import("../public/workshop/cad-part.js");
+const cadReference=[[24962.53979,24962.53979],[10113.436,10038.436],[10113.436,10038.436],
+ [16059.89888,16059.89888],[16727.89083,16727.89083],[14518.26685,14728.88423],[14518.26685,14728.88423]];
+const polygonArea=ring=>Math.abs(ring.reduce((sum,a,k)=>{
+  const b=ring[(k+1)%ring.length];return sum+a[0]*b[1]-a[1]*b[0];
+},0)/2);
+for(const [index,raw] of catalog.entries()){
+ const d=cadPart(raw),t=raw.print_layers.at(-1).z_to,[quarter,threeQuarter]=cadReference[index];
+ for(let n=2;n<=8;n++){
+  const o=item(d,{...cadSettings(d),base:n},d.name,[225,100],0,bed);
+  assert.equal(o.job.bases.length,n);
+  let totalDose=0;
+  for(const [i,pass] of o.job.bases.entries()){
+   const z=n===2?raw.print_layers[i].sample_z:(i+.5)*t/n;
+   const loops=n===2?raw.print_layers[i].loops:cadSection(d.mesh,z);
+   const areas=loops.map(polygonArea).sort((a,b)=>b-a), actual=areas[0]-areas.slice(1).reduce((a,b)=>a+b,0);
+   const exact=quarter+(threeQuarter-quarter)*(z/t-.25)/.5;
+   assert(Math.abs(actual-exact)<.5,d.name+" section area at Z"+z+" must match the original STEP section within tessellation tolerance");
+   assert(pass.paths.length>0);totalDose+=pass.flowScale??1;
+  }
+  near(totalDose,2);
+ }
+}
+console.log("All 49 released CAD part/count combinations produce paths, preserve the original commanded dose per mm, and match 245 exact STEP cross-sectional areas within 0.5 mm².");

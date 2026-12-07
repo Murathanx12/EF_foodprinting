@@ -81,8 +81,8 @@ function orderAndJoin(paths){
 export function plan(state,id,print={}){
   const part=print.part??geometry(state,id), cfg=print.settings??state.parts[id], region=print.region??solidRegion(part,cfg.opening);
   const baseLayers=print.baseLayers??(id==="man"?state.manLayers:id==="tree"?1:state.houseLayers);
-  const inside=offset(region,-bead/2),wall=contours(inside).map(closed),fill=offset(region,-bead*.92);
-  const bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:thickness(i+1),paths:[...wall,...solidRows(part,fill,inside,Boolean(i%2))]}));
+  const inside=offset(region,-bead/2);
+  const bases=planBaseLayers(part,region,Array.from({length:baseLayers},(_,i)=>i),inside);
   // A newer color owns its full bead width. A matching color can meet and
   // overlap at the joint, while retracing an existing centerline adds no pass.
   const available=Object.fromEntries(["dough",...colors].map(ink=>[ink,inside])),top={};
@@ -104,6 +104,10 @@ export function plan(state,id,print={}){
   const surface=["dough",...colors].filter(ink=>top[ink]?.length).map(ink=>({ink,z:topZ,paths:orderAndJoin(top[ink])}));
   return {part,region:contours(region),baseLayers,bases,surface,layers:[...bases,...surface]};
 }
+export function planBaseLayers(part,region,indices,inside=offset(region,-bead/2)){
+  const wall=contours(inside).map(closed),fill=offset(region,-bead*.92);
+  return indices.map(i=>({ink:"dough",z:thickness(i+1),paths:[...wall,...solidRows(part,fill,inside,Boolean(i%2))]}));
+}
 export function gcode(job,layer,state,dry=false){
   const center=state.center, tool=state.tools[layer.ink], z=layer.z+(dry?6:0), lift=z+4;
   const map=([x,y])=>[center[0]+x-job.part.w/2,center[1]+job.part.h/2-y];
@@ -113,11 +117,11 @@ export function gcode(job,layer,state,dry=false){
     "; Select/seat the nozzle and set pressure at the panel. Z lift does not close the nozzle.",
     "G21","G90","G1 Z"+f(lift)+" F180",...(dry?[]:["T"+tool,"M82","G92 E0"])];
   let e=0;
-  for(const p of layer.paths){
+  for(const [pathIndex,p] of layer.paths.entries()){
     out.push("G1 Z"+f(lift)+" F180","G1 "+xy(p[0])+" F7800","G1 Z"+f(z)+" F180");
     for(let i=1;i<p.length;i++){
       const d=distance(p[i-1],p[i]);if(d<.001)continue;
-      e+=d*1.004;out.push("G1 "+xy(p[i])+(dry?"":" E"+e.toFixed(5))+" F4200");
+      e+=d*1.004*(layer.flowScales?.[pathIndex]??layer.flowScale??1);out.push("G1 "+xy(p[i])+(dry?"":" E"+e.toFixed(5))+" F4200");
     }
   }
   out.push("G1 Z"+f(lift)+" F180");if(!dry)out.push("G1 E"+(e-1).toFixed(5)+" F2400","G92 E0");
