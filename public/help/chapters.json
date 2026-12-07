@@ -96,83 +96,83 @@
     {
       "start": 0.0,
       "title": {
-        "en": "Pick a cookie",
-        "yue": "揀曲奇",
-        "zh": "选饼干"
+        "en": "Pick a gingerbread man",
+        "yue": "揀薑餅人",
+        "zh": "选姜饼人"
       },
       "text": {
-        "en": "Pick one of the three cookie designs.",
-        "yue": "三款曲奇，揀你最鍾意嗰款！",
-        "zh": "三款饼干，挑你最喜欢的！"
+        "en": "Tap a gingerbread man to start.",
+        "yue": "撳一下薑餅人就可以開始喇。",
+        "zh": "点一下姜饼人就开始啦。"
       }
     },
     {
-      "start": 6.733,
+      "start": 3.833,
       "title": {
-        "en": "Draw a shape",
-        "yue": "畫形狀",
-        "zh": "画形状"
+        "en": "Draw a gingerbread man",
+        "yue": "畫薑餅人",
+        "zh": "画姜饼人"
       },
       "text": {
-        "en": "Or draw your own shape. Join the ends!",
-        "yue": "又或者自己畫個形狀，記得駁埋兩端！",
-        "zh": "也可以自己画个形状，把两头连起来！"
+        "en": "Or draw his head, arms and legs.",
+        "yue": "又或者自己畫個頭、兩隻手同兩隻腳。",
+        "zh": "也可以自己画出头、两只手和两条腿。"
       }
     },
     {
-      "start": 13.833,
+      "start": 13.333,
       "title": {
         "en": "Add your picture",
         "yue": "加幅畫",
         "zh": "添加图片"
       },
       "text": {
-        "en": "Or tap Add picture. Pick your drawing.",
-        "yue": "又或者撳「加圖片」，揀你幅畫。",
-        "zh": "也可以点“添加图片”，选自己的画。"
+        "en": "You can use your gingerbread drawing, too.",
+        "yue": "你都可以用自己畫嘅薑餅人。",
+        "zh": "你也可以用自己画的姜饼人。"
       }
     },
     {
-      "start": 15.833,
+      "start": 15.333,
       "title": {
         "en": "See your cookie",
         "yue": "睇你塊曲奇",
         "zh": "看看你的饼干"
       },
       "text": {
-        "en": "Your drawing turns into a cookie!",
-        "yue": "你幅畫變成曲奇喇！",
-        "zh": "你的画变成饼干啦！"
+        "en": "There’s your gingerbread man!",
+        "yue": "你個薑餅人出現喇！",
+        "zh": "你的姜饼人出现啦！"
       }
     },
     {
-      "start": 18.1,
+      "start": 17.6,
       "title": {
         "en": "Draw with icing",
         "yue": "畫糖霜",
         "zh": "画上糖霜"
       },
       "text": {
-        "en": "Pick a color. Draw some icing!",
-        "yue": "揀隻色，用糖霜畫一畫！",
-        "zh": "选个颜色，用糖霜画一画！"
+        "en": "Draw a green icing belt.",
+        "yue": "用綠色糖霜畫條腰帶。",
+        "zh": "用绿色糖霜画条腰带。"
       }
     },
     {
-      "start": 24.133,
+      "start": 23.633,
       "title": {
         "en": "Add a stamp",
         "yue": "加印章",
         "zh": "加个印章"
       },
       "text": {
-        "en": "Choose a stamp. Tap your cookie!",
-        "yue": "揀個印章，再撳吓塊曲奇！",
-        "zh": "选个印章，再点一下饼干！"
+        "en": "Tap to give him a red button.",
+        "yue": "撳一下，加粒紅色鈕。",
+        "zh": "点一下，给他加颗红纽扣。"
       }
     },
     {
-      "start": 30.867,
+      "start": 30.367,
       "title": {
         "en": "Send your cookie",
         "yue": "交曲奇設計",
