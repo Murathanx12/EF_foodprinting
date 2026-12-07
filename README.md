@@ -1,10 +1,10 @@
 # Elevate Foods · Gingerbread Studio
 
-The mobile workshop in `public/index.html` edits a gingerbread figure or seven independent house panels. Draw a new cookie outline, trace a photograph, or place icing directly on the cookie. Each house size uses fixed panel outlines with optional wall openings. Images are processed on the device. Save the JSON work file to transfer a design to the print station.
+The mobile workshop at `/` lets visitors draw or photograph a cookie outline, select interior marks as icing, and decorate a cookie or one of seven house panels. Visitors can use English, Cantonese or Mandarin. Two narrated mobile walkthroughs are available at `/help/`. Photo processing happens on the device. Upload submits the traced geometry to the print bench and returns a reference.
 
-Download the basic, full-height STL for native slicing. Print setup also exports individual raised artwork meshes, a per-part PrusaSlicer preset, SVG, and ordered single-tool G-code with air traces. The standard figure uses two solid base layers and one patterned top. House panels start with one base layer. The workshop defaults to the later 128 mm T1 trial at X200 Y120. Colors initially share T1 for manual material changes. Operators can register and assign separate nozzles. Print and bake validation is still required.
+The operator bench at `/operator.html` accepts studio files, built-in designs and visitor uploads. Use the operator key to read the private upload queue. The bench reads the 450 x 200 mm food-printer bed from `public/workshop/machine.ini`. It supports separate base and icing layer counts, tool assignment by material, resizing and positioning copies. Check physical tip registration and the usable paper-plate area with the exported air trace before dispensing paste.
 
-Serve the `public` directory over HTTP to run the workshop locally. Run `node scripts/check_paths.js` and `node scripts/check_workshop.mjs` for geometry and export checks. The previous single-head editor and its print trials remain available at `public/bench.html`.
+Run `npm ci` and `npm test`. For a local event rehearsal, set `GINGERBREAD_OPERATOR_KEY` and `STUDIO_DB` (a private SQLite path outside the public directory), then run `npm start` with Node 24 or later. The local server binds to 127.0.0.1 on port 4197 by default. Vercel stores uploads in private Blob storage with server-only `BLOB_READ_WRITE_TOKEN` and `GINGERBREAD_OPERATOR_KEY`. The previous single-head editor and trials are available at `/bench.html`.
 
 [USB bench kit](public/downloads/Gingerbread_USB_Kit.zip) · [Honeycomb comparison](public/downloads/Honeycomb_Comparison.png) · [Pattern sheet](public/downloads/Gingerbread_Concepts.png) · [Bench guide](public/downloads/Bench_Guide.txt)
 
@@ -20,7 +20,7 @@ The reported plate cross is X280 Y120. Files use it as a proposed center for the
 - `desktop/` provides the PrusaSlicer 2.9.4 workflow, editable projects and numbered test jobs. The native honeycomb example uses PrusaSlicer's density setting.
 - `scripts/build_native.py` regenerates the native trials with Python, Pillow, Shapely and PrusaSlicer. Set `PRUSA_SLICER` to the CLI executable where needed. On Windows, the preview renderer uses Segoe UI.
 - `scripts/build_share.py` regenerates the three metric honeycomb trials, PNG sheets and the downloadable kit using Node.js and Pillow. Run it after rebuilding the native trials.
-- Vercel serves the `public` directory. The hosted editor has no runtime package install, external scripts or backend.
+- Vercel serves the `public` directory. The visitor and operator editors share the design submission API.
 
 Clipper's JavaScript port is vendored in `public/vendor` with its upstream notices and Boost license.
 

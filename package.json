@@ -1,0 +1,12 @@
+{
+  "name": "gingerbread-studio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node scripts/check_paths.js && node scripts/check_workshop.mjs && node scripts/check_plate.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "2.4.0"
+  }
+}

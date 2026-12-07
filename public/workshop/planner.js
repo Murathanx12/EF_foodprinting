@@ -78,22 +78,27 @@ function orderAndJoin(paths){
     last=p.at(-1);
   }return result;
 }
-export function plan(state,id){
-  const part=geometry(state,id), cfg=state.parts[id], region=solidRegion(part,cfg.opening);
-  const baseLayers=id==="man"?state.manLayers:id==="tree"?1:state.houseLayers;
+export function plan(state,id,print={}){
+  const part=print.part??geometry(state,id), cfg=print.settings??state.parts[id], region=solidRegion(part,cfg.opening);
+  const baseLayers=print.baseLayers??(id==="man"?state.manLayers:id==="tree"?1:state.houseLayers);
   const inside=offset(region,-bead/2),wall=contours(inside).map(closed),fill=offset(region,-bead*.92);
   const bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:thickness(i+1),paths:[...wall,...solidRows(part,fill,inside,Boolean(i%2))]}));
-  let available=inside;const top={};
-  // Latest mark owns shared space. Reserve a full bead around its printed centerline.
+  // A newer color owns its full bead width. A matching color can meet and
+  // overlap at the joint, while retracing an existing centerline adds no pass.
+  const available=Object.fromEntries(["dough",...colors].map(ink=>[ink,inside])),top={};
   for(const s of cfg.strokes.slice().reverse()){
-    const paths=crop([s.points.map(int)],available).filter(p=>pathLength(p)>.65);
+    const paths=crop([s.points.map(int)],available[s.ink]).filter(p=>pathLength(p)>.65);
     if(!paths.length)continue;
     (top[s.ink]??=[]).push(...paths);
-    available=combine(available,offset(paths.map(p=>p.map(int)),bead+.12,true),C.ClipType.ctDifference);
+    const lines=paths.map(p=>p.map(int));
+    const join=offset(lines,bead*.46,true),clear=offset(lines,bead+.12,true);
+    for(const ink of Object.keys(available)){
+      available[ink]=combine(available[ink],ink===s.ink?join:clear,C.ClipType.ctDifference);
+    }
   }
   if(cfg.pattern!=="plain"){
     const ink=cfg.patternInk||"dough";
-    (top[ink]??=[]).push(...crop(decorativeFill(part,cfg.pattern,cfg.spacing),available).filter(p=>pathLength(p)>bead));
+    (top[ink]??=[]).push(...crop(decorativeFill(part,cfg.pattern,cfg.spacing),available[ink]).filter(p=>pathLength(p)>bead));
   }
   const topZ=thickness(baseLayers+1);
   const surface=["dough",...colors].filter(ink=>top[ink]?.length).map(ink=>({ink,z:topZ,paths:orderAndJoin(top[ink])}));

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#632239"><meta name="robots" content="noindex"><title>Print bench · Elevate Foods</title>
+<link rel="icon" href="/workshop/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/workshop/operator.css"></head>
+<body>
+<header><nav aria-label="Main navigation"><a class="brand" href="/"><img src="/workshop/mark.svg" alt="">Elevate Foods</a><a href="/">Gingerbread Studio ↗</a></nav></header>
+<main>
+<div class="heading"><div><p class="overline">Gingerbread Studio</p><h1>Print bench</h1></div><a href="/help/">Watch the walkthroughs ↗</a></div>
+<div class="workbench">
+<section class="board" aria-labelledby="bed-heading">
+<div class="board-head"><div><h2 id="bed-heading">Build plate</h2><span id="summary">Reading machine profile…</span></div><span class="bed-size" id="bed-size"></span></div>
+<div class="canvas"><svg id="bed" role="group" aria-label="Food printer bed. Select a copy and use the coordinate fields to move it."></svg></div>
+<div class="axis"><span>↗ Origin at lower left</span><span>Millimetres</span></div>
+<div class="layout"><div class="section-head"><h3>Placement</h3><button id="arrange" type="button">Auto-arrange</button></div>
+<p class="hint">Drag a cookie on the bed or enter its center coordinates.</p>
+<div class="placement"><label>Selected copy<select id="selected"></select></label><label>Center X (mm)<input id="center-x" type="number" step="0.1"></label><label>Center Y (mm)<input id="center-y" type="number" step="0.1"></label></div>
+<div class="copies"><label>Copies <input id="copies" type="number" min="1" max="48" step="1" value="1"></label><button id="apply-count">Set count</button><button id="add-copy">Add copy</button><button id="remove-copy">Remove selected</button></div>
+<p id="layout-status" class="status" role="status"></p></div>
+</section>
+<div class="controls">
+<section><h2>Choose a design</h2>
+<label>Template<select id="template"><option value="classic">Classic baker</option><option value="sweet">Sweet heart</option><option value="blank">Blank cookie</option><option value="house">Display house</option><option value="mini">Mini house</option></select></label>
+<label>Print piece<select id="piece"></select></label>
+<button type="button" id="open-file">Import a studio or plate file</button><input id="file" type="file" accept=".json,application/json" hidden>
+<details id="inbox"><summary>Visitor uploads</summary>
+<form id="signin"><label>Operator key<input type="password" id="key" autocomplete="off"></label><button disabled>Load uploads</button></form>
+<label id="uploaded-label" hidden>Uploaded design<select id="uploaded"></select></label>
+<p id="inbox-status" class="status" role="status"></p></details>
+<p id="design-status" class="status" role="status"></p></section>
+<section><h2>Print settings</h2><label>Piece height<select id="size"><option value="original">Original design size</option><option value="100">10 cm</option><option value="128">12.8 cm</option><option value="150">15 cm</option><option value="custom">Custom</option></select></label>
+<label id="custom-label" hidden>Custom height (mm)<input id="height" type="number" min="8" max="200" step="0.1"></label>
+<div class="pair"><label>Base layers<input id="base" type="number" min="1" max="8" step="1"></label><label>Icing layers<input id="icing" type="number" min="0" max="8" step="1"></label></div>
+<details open><summary>Nozzle assignments</summary><div class="tools" id="tools"></div></details></section>
+<section><h2>Export plate</h2><button class="primary" id="kit">Download print kit</button><p class="hint">Includes STL meshes, numbered food passes, air traces and the editable plate.</p>
+<div class="pair"><button id="base-stl">Base STL</button><button id="icing-stl">Icing STL</button></div>
+<label>Individual pass<select id="pass"></select></label><div class="pair"><button id="food">Food G-code</button><button id="air">Air trace</button></div>
+<button id="save" class="link">Save editable plate</button><p id="export-status" class="status" role="status"></p></section></div></div>
+<aside><h2>Registered single-piece kits</h2>
+<p class="hint" id="native-description">Print each piece on a separate registered plate. Each folder includes its native-size STL, PrusaSlicer preset and ordered food and air passes.</p>
+<div><label>Pieces<select id="native-kind"><option value="piece">Selected piece</option><option value="house">Complete house · seven pieces</option><option value="village">House and village tree · eight pieces</option></select></label><button id="native-kit">Download single-piece kit</button></div><p class="status" id="native-status" role="status"></p></aside>
+<aside><h2>Workshop resources</h2><div><a href="/help/">Studio walkthroughs ↗</a><a href="/bench.html">Legacy bench tools ↗</a><a href="/downloads/workshop/one-vs-two-syringe.zip" download>One vs. two syringe trial ↓</a></div></aside>
+</main><footer>Elevate Foods Technology Limited · Food printing bench</footer>
+<script src="/vendor/clipper.js"></script><script src="/paths.js"></script><script type="module" src="/workshop/operator.js"></script></body></html>

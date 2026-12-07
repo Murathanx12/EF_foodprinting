@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#632239">
+  <title>Video guides | Gingerbread Studio</title>
+  <link rel="icon" href="../workshop/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a href="../" class="brand"><img src="../workshop/mark.svg" alt="">Elevate Foods</a>
+      <a href="../" class="back" data-copy="back">Back to studio</a>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1 data-copy="title">Video guides</h1>
+      <label><span class="sr-only" data-copy="language">Language</span>
+        <select id="language" aria-label="Language">
+          <option value="en" lang="en">English</option>
+          <option value="yue" lang="yue-Hant">廣東話</option>
+          <option value="zh" lang="zh-Hans">普通话</option>
+        </select>
+      </label>
+    </div>
+    <nav id="guides" aria-label="Video guides">
+      <button type="button" aria-pressed="true" data-guide="website" data-copy="website">Website tour</button>
+      <button type="button" aria-pressed="false" data-guide="studio" data-copy="studio">Decorate a cookie</button>
+    </nav>
+    <div class="watch">
+      <video id="movie" playsinline controls preload="metadata" poster="website.jpg" aria-label="Website tour">
+        <source src="website.mp4" type="video/mp4">
+        <track kind="captions" srclang="en" label="English" src="website.en.vtt">
+        <track kind="captions" srclang="yue-Hant" label="廣東話" src="website.yue.vtt">
+        <track kind="captions" srclang="zh-Hans" label="普通话" src="website.zh.vtt">
+      </video>
+      <section class="details" aria-labelledby="video-title">
+        <h2 id="video-title">Website tour</h2>
+        <p id="description"></p>
+        <p id="audio-info" data-copy="audio">English narration · Captions in three languages</p>
+        <h3 data-copy="chapters">Chapters</h3>
+        <ol id="chapters"></ol>
+        <details><summary data-copy="transcript">Read transcript</summary><ol id="transcript"></ol></details>
+        <a id="download" href="website.mp4" download data-copy="download">Download video</a>
+      </section>
+    </div>
+    <noscript><p>Play the website tour above or <a href="studio.mp4">watch the cookie-decorating video</a>.</p></noscript>
+  </main>
+  <script type="module" src="guide.js"></script>
+</body>
+</html>
