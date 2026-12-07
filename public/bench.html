@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#234b3f"><meta name="description" content="Design a gingerbread food-printing trial, adjust the pattern and save the toolpath.">
+<title>Gingerbread Studio · Elevate Foods</title><link rel="stylesheet" href="studio.css"></head>
+<body><header><div class="wrap nav"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">e</span> Elevate Foods</a><a href="#bench">Bench downloads <span aria-hidden="true">↓</span></a></div></header>
+<main class="wrap"><div class="heading"><div><p class="overline">FOOD PRINTING LAB</p><h1>Gingerbread Studio</h1></div><p>Upload a silhouette, shape its infill and export the paths for a single-head print trial.</p></div>
+<div class="workspace">
+<section class="preview"><div class="card-head"><h2 id="patternTitle">Honeycomb</h2><span>Top view · mm</span></div>
+<div class="plot"><svg id="preview" viewBox="-56 -52 112 104" role="img" aria-label="Gingerbread deposition paths"></svg></div>
+<div class="plot-meta"><span id="dimensions"></span><label><input type="checkbox" id="showTravel"> Show travel</label></div>
+<div class="exports"><button id="exportPrint" class="primary">Save print G-code ↓</button><button id="exportDry">Save air trace</button><button id="exportPng">Save PNG</button></div></section>
+<section class="settings"><h2>Design settings</h2>
+<label class="field">Silhouette<span class="upload"><input id="upload" type="file" accept="image/png,image/jpeg,image/webp"><span id="uploadLabel">Choose a picture</span><b aria-hidden="true">↑</b></span></label>
+<p class="help" id="imageHelp">Use one dark figure on a light background. Images stay in your browser.</p>
+<div id="thresholdField" hidden><label class="slider">Trace threshold<output id="thresholdValue"></output><input id="threshold" type="range" min="25" max="240" value="155"></label><button id="restore" class="linkbtn">Restore original figure</button></div>
+<div class="rule"></div><label class="field">Infill pattern<select id="pattern"><option value="honey">Honeycomb</option><option value="lines">Candy stripes</option><option value="waves">Winter waves</option><option value="knit">Sweater chevrons</option><option value="outline">Outline only</option></select></label>
+<div id="cellField"><label class="slider">Honeycomb cell size<output id="cellValue"></output><input id="cell" type="range" min="8" max="24" step="1" value="12"></label><p class="help" id="cellHint"></p></div>
+<div id="densityField" hidden><label class="slider">Infill density<output id="densityValue"></output><input id="density" type="range" min="15" max="60" value="28"></label></div>
+<label class="slider" id="angleField">Pattern rotation<output id="angleValue"></output><input id="angle" type="range" min="0" max="180" step="5" value="0"></label>
+<div class="pair"><label class="field">Figure height (mm)<input id="height" type="number" min="45" max="90" step="1" value="82"></label><label class="field">Layers<select id="layers"><option>1</option><option>2</option><option>3</option></select></label></div>
+<details><summary>Print settings</summary><div class="details-body">
+<label class="slider">First layer<output id="firstValue"></output><input id="first" type="range" min="1.5" max="2.5" step=".1" value="2.5"></label>
+<label class="slider">Travel lift<output id="hopValue"></output><input id="hop" type="range" min=".5" max="1.5" step=".1" value="1"></label>
+<p class="help">3 mm nozzle · 3.3 mm nominal bead · 18 mm/s print speed. Later layers add 2.3 mm. Set recipe temperatures at the machine.</p>
+<div class="pair"><label class="field">Pattern seed<input id="seed" type="number" min="0" max="4294967295" value="1212"></label><button id="shuffle">Apply seed</button></div>
+</div></details>
+<p role="status" id="status" aria-live="polite"></p></section></div>
+<section id="bench"><div class="bench-heading"><div><p class="overline">DECEMBER PRINT TRIALS</p><h2>Take it to the bench</h2></div><a class="primary anchor" href="downloads/Gingerbread_USB_Kit.zip" download>Download USB kit ↓</a></div>
+<p>Start with the dispensing-off air trace. Confirm the selected tip can reach the X280 Y120 plate cross and check all idle tips before the flow test.</p>
+<div class="resources"><a href="downloads/Honeycomb_Comparison.png"><img src="downloads/Honeycomb_Comparison.png" alt="Gingerbread figures with 10, 14 and 18 mm honeycomb cells"><span>Honeycomb size comparison ↗</span></a>
+<a href="downloads/Gingerbread_Concepts.png"><img src="downloads/Gingerbread_Concepts.png" alt="Five open gingerbread infill patterns"><span>Pattern sheet for the group ↗</span></a>
+<a class="bench-guide" href="downloads/Bench_Guide.txt"><span>BENCH NOTES</span><strong>First print sequence</strong><small>Coordinates, Z lift and flow checks</small><b>Read guide ↗</b></a></div>
+</section></main><footer class="wrap">Elevate Foods · Experimental toolpaths · Physical print validation pending</footer>
+<script src="vendor/clipper.js"></script><script src="paths.js"></script><script src="studio.js"></script></body></html>
+

@@ -1,34 +1,60 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#234b3f"><meta name="description" content="Design a gingerbread food-printing trial, adjust the pattern and save the toolpath.">
-<title>Gingerbread Studio · Elevate Foods</title><link rel="stylesheet" href="studio.css"></head>
-<body><header><div class="wrap nav"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true">e</span> Elevate Foods</a><a href="#bench">Bench downloads <span aria-hidden="true">↓</span></a></div></header>
-<main class="wrap"><div class="heading"><div><p class="overline">FOOD PRINTING LAB</p><h1>Gingerbread Studio</h1></div><p>Upload a silhouette, shape its infill and export the paths for a single-head print trial.</p></div>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#5e1c30">
+<meta name="description" content="Draw icing, turn a photo into a cookie design, or decorate a seven-piece gingerbread house with Elevate Foods.">
+<title>Gingerbread Studio | Elevate Foods</title><link rel="icon" href="workshop/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="workshop/site.css">
+</head><body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="i-man" viewBox="0 0 24 24"><path d="M9.6 8a3.8 3.8 0 1 1 4.8 0l4.1-1.1c3.4-.9 4.3 2.9 1.8 4.3l-4.2 2.5 2.2 5.1c1.3 3.1-2.4 4.5-3.9 2l-2.4-3.6-2.4 3.6c-1.6 2.5-5.2 1.1-3.9-2l2.2-5.1-4.2-2.5c-2.5-1.4-1.6-5.2 1.8-4.3z"/></symbol>
+<symbol id="i-house" viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 10v11h14V10M10 21v-6h4v6"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 1.3-5.8L16.8 2.8a1.8 1.8 0 0 1 2.5 0l1.9 1.9a1.8 1.8 0 0 1 0 2.5L9.8 18.7zM14.7 5l4.3 4.3"/></symbol>
+<symbol id="i-stamp" viewBox="0 0 24 24"><path d="M5 17h14l1 4H4zM6 17v-3c0-1.4 1.4-2 3.2-2.5L10 9c-3-4.1-.9-7 2-7s5 2.9 2 7l.8 2.5c1.8.5 3.2 1.1 3.2 2.5v3"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l1.5-3h7L17 7h4v13H3z"/><circle cx="12" cy="13" r="3.4"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 10h9a6 6 0 0 1 0 12M4 10l5-5M4 10l5 5" transform="translate(0 -2)"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><use href="#i-undo" transform="translate(24 0) scale(-1 1)"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm-9 5 9 5 9-5m-9 5v10"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1z"/></symbol>
+</svg>
+<header><div class="bar"><a class="brand" href="./"><img src="workshop/mark.svg" alt="">Elevate Foods</a><button id="operator" class="header-btn"><svg><use href="#i-sliders"/></svg>Print setup</button></div></header>
+<main>
+<div class="intro"><div><h1>Gingerbread Studio</h1><p>Draw a little icing, or turn a picture into a cookie.</p></div>
+<nav class="tabs" aria-label="Design type"><button id="tab-man" aria-pressed="true"><svg><use href="#i-man"/></svg>Gingerbread man</button><button id="tab-house" aria-pressed="false"><svg><use href="#i-house"/></svg>House</button></nav></div>
 <div class="workspace">
-<section class="preview"><div class="card-head"><h2 id="patternTitle">Honeycomb</h2><span>Top view · mm</span></div>
-<div class="plot"><svg id="preview" viewBox="-56 -52 112 104" role="img" aria-label="Gingerbread deposition paths"></svg></div>
-<div class="plot-meta"><span id="dimensions"></span><label><input type="checkbox" id="showTravel"> Show travel</label></div>
-<div class="exports"><button id="exportPrint" class="primary">Save print G-code ↓</button><button id="exportDry">Save air trace</button><button id="exportPng">Save PNG</button></div></section>
-<section class="settings"><h2>Design settings</h2>
-<label class="field">Silhouette<span class="upload"><input id="upload" type="file" accept="image/png,image/jpeg,image/webp"><span id="uploadLabel">Choose a picture</span><b aria-hidden="true">↑</b></span></label>
-<p class="help" id="imageHelp">Use one dark figure on a light background. Images stay in your browser.</p>
-<div id="thresholdField" hidden><label class="slider">Trace threshold<output id="thresholdValue"></output><input id="threshold" type="range" min="25" max="240" value="155"></label><button id="restore" class="linkbtn">Restore original figure</button></div>
-<div class="rule"></div><label class="field">Infill pattern<select id="pattern"><option value="honey">Honeycomb</option><option value="lines">Candy stripes</option><option value="waves">Winter waves</option><option value="knit">Sweater chevrons</option><option value="outline">Outline only</option></select></label>
-<div id="cellField"><label class="slider">Honeycomb cell size<output id="cellValue"></output><input id="cell" type="range" min="8" max="24" step="1" value="12"></label><p class="help" id="cellHint"></p></div>
-<div id="densityField" hidden><label class="slider">Infill density<output id="densityValue"></output><input id="density" type="range" min="15" max="60" value="28"></label></div>
-<label class="slider" id="angleField">Pattern rotation<output id="angleValue"></output><input id="angle" type="range" min="0" max="180" step="5" value="0"></label>
-<div class="pair"><label class="field">Figure height (mm)<input id="height" type="number" min="45" max="90" step="1" value="82"></label><label class="field">Layers<select id="layers"><option>1</option><option>2</option><option>3</option></select></label></div>
-<details><summary>Print settings</summary><div class="details-body">
-<label class="slider">First layer<output id="firstValue"></output><input id="first" type="range" min="1.5" max="2.5" step=".1" value="2.5"></label>
-<label class="slider">Travel lift<output id="hopValue"></output><input id="hop" type="range" min=".5" max="1.5" step=".1" value="1"></label>
-<p class="help">3 mm nozzle · 3.3 mm nominal bead · 18 mm/s print speed. Later layers add 2.3 mm. Set recipe temperatures at the machine.</p>
-<div class="pair"><label class="field">Pattern seed<input id="seed" type="number" min="0" max="4294967295" value="1212"></label><button id="shuffle">Apply seed</button></div>
-</div></details>
-<p role="status" id="status" aria-live="polite"></p></section></div>
-<section id="bench"><div class="bench-heading"><div><p class="overline">DECEMBER PRINT TRIALS</p><h2>Take it to the bench</h2></div><a class="primary anchor" href="downloads/Gingerbread_USB_Kit.zip" download>Download USB kit ↓</a></div>
-<p>Start with the dispensing-off air trace. Confirm the selected tip can reach the X280 Y120 plate cross and check all idle tips before the flow test.</p>
-<div class="resources"><a href="downloads/Honeycomb_Comparison.png"><img src="downloads/Honeycomb_Comparison.png" alt="Gingerbread figures with 10, 14 and 18 mm honeycomb cells"><span>Honeycomb size comparison ↗</span></a>
-<a href="downloads/Gingerbread_Concepts.png"><img src="downloads/Gingerbread_Concepts.png" alt="Five open gingerbread infill patterns"><span>Pattern sheet for the group ↗</span></a>
-<a class="bench-guide" href="downloads/Bench_Guide.txt"><span>BENCH NOTES</span><strong>First print sequence</strong><small>Coordinates, Z lift and flow checks</small><b>Read guide ↗</b></a></div>
-</section></main><footer class="wrap">Elevate Foods · Experimental toolpaths · Physical print validation pending</footer>
-<script src="vendor/clipper.js"></script><script src="paths.js"></script><script src="studio.js"></script></body></html>
+<section class="mat-column" aria-label="Design preview"><div class="mat" id="mat">
+<div class="mat-top"><span id="mat-label">Cookie canvas</span><div class="history"><button id="undo" aria-label="Undo" title="Undo"><svg><use href="#i-undo"/></svg></button><button id="redo" aria-label="Redo" title="Redo"><svg><use href="#i-redo"/></svg></button></div></div>
+<svg id="canvas" class="canvas" role="img" aria-label="Editable gingerbread design"></svg>
+<div class="mat-bottom"><span id="mat-size"></span><button hidden id="assembled"><svg><use href="#i-box"/></svg>View house</button><span id="mat-scale">Top view</span></div></div>
+<div class="caption"><svg><use href="#i-pencil"/></svg><span id="hint">Draw on the cookie with your finger or mouse.</span></div>
+</section>
+<section class="controls" aria-label="Design tools">
+<div id="house-choices" hidden><div class="control-head"><h2>Gingerbread house</h2></div><div class="choices" id="sizes"></div><div class="field-title">Choose a piece</div><div id="pieces" class="pieces"></div></div>
+<div id="design-controls"><div class="control-head"><h2 id="controls-title">Decorate your cookie</h2></div>
+<fieldset><legend>Tool</legend><div class="tools" id="tools"><button data-tool="draw"><svg><use href="#i-pencil"/></svg>Draw</button><button data-tool="stamp"><svg><use href="#i-stamp"/></svg>Stamp</button><button data-tool="photo"><svg><use href="#i-photo"/></svg>Photo</button></div></fieldset>
+<div id="stamps-row" hidden><label for="stamp">Stamp shape</label><select id="stamp"><option value="heart">Heart</option><option value="star">Star</option><option value="line">Icing wave</option><option value="smile">Smile</option><option value="button">Button</option></select></div>
+<fieldset><legend>Icing color</legend><div id="palette" class="palette"></div></fieldset>
+<div class="photo-actions" id="photo-actions" hidden><button id="upload-photo" class="secondary">Choose image</button><button id="capture-photo" class="secondary">Take photo</button></div>
+<div class="control-pair"><label>Top pattern<select id="pattern"></select></label><label id="opening-label" hidden>Opening<select id="opening"><option value="none">Solid wall</option><option value="square">Square window</option><option value="round">Round window</option><option value="door">Doorway</option></select></label></div>
+<label id="pitch-row" class="range-row">Pattern spacing <output id="pitch-label"></output><input type="range" id="pitch" min="8" max="24" step="1"></label>
+<label id="pattern-color-row">Pattern color<select id="pattern-color"><option value="dough">Cookie dough</option><option value="white">White</option><option value="green">Green</option><option value="red">Red</option></select></label>
+<div class="starter-row" id="starter-row"><label for="starter">Starting design</label><select id="starter"><option value="">Choose a design…</option><option value="classic">Classic baker</option><option value="heart">Sweetheart</option><option value="blank">Blank cookie</option></select></div>
+<details id="outline-options"><summary>Custom cookie outline</summary><p>Draw a closed shape or trace one dark silhouette. A new outline starts with a clean icing surface.</p><div class="outline-btns"><button id="draw-outline" class="secondary">Draw outline</button><button id="upload-outline" class="secondary">Trace picture</button><button id="default-outline" class="text-btn">Default figure</button></div></details>
+</div>
+<div class="save-row"><button id="save" class="primary"><svg><use href="#i-down"/></svg>Save design</button><button id="mesh" class="secondary">Download STL</button><button id="open-file" class="text-btn">Open saved design</button></div>
+</section></div>
+<footer><span>Elevate Foods</span><a href="bench.html">Bench tools <span aria-hidden="true">↗</span></a></footer>
+</main>
+<input id="work-file" type="file" accept=".json,application/json" hidden><input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><input id="camera-file" type="file" accept="image/*" capture="environment" hidden>
+<p id="notice" role="status" aria-live="polite"></p>
+<dialog id="photo-dialog"><div class="dialog-title"><h2>Trace your picture</h2><button data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div><p>Dark marks become icing. Move the drawing into place on the cookie.</p><svg id="photo-preview" class="photo-preview" role="img" aria-label="Black and white trace on the selected piece"></svg>
+<label class="range-row">Contrast threshold<output id="contrast-label"></output><input id="contrast" type="range" min="0" max="254"></label><label class="range-row">Drawing size<output id="import-size-label"></output><input id="import-size" type="range" min="10" max="92" value="48"></label><div class="control-pair"><label class="range-row">Across<input id="import-x" type="range" min="5" max="95" value="50"></label><label class="range-row">Down<input id="import-y" type="range" min="5" max="95" value="50"></label></div><p class="message" id="trace-status"></p><button class="primary" id="apply-photo">Add icing</button></dialog>
+<dialog id="setup"><div class="dialog-title"><h2>Print setup</h2><button data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div><p>Export one registered part at a time. Each material and layer gets its own numbered pass.</p>
+<div class="control-pair"><label>Figure base layers<select id="man-layers"><option>1</option><option>2</option><option>3</option></select></label><label>House base layers<select id="house-layers"><option>1</option><option>2</option><option>3</option></select></label></div>
+<details><summary>Plate and nozzle assignments</summary><p>The December T1 trial used X200 Y120. Register each selected tip to the same physical point. Using T1 for all colors requires manual material changes.</p><div class="control-pair"><label>Center X (mm)<input id="center-x" type="number" min="0" max="450" step=".1"></label><label>Center Y (mm)<input id="center-y" type="number" min="0" max="200" step=".1"></label></div><div id="mapping" class="toolmap"></div></details>
+<label>Print kit<select id="export-kind"><option value="man">Gingerbread man</option><option value="house">Full house · seven parts</option><option value="part">Selected house piece</option><option value="tree">Village tree · 43 mm</option><option value="village">House and village tree</option></select></label><div id="job-summary" class="job-summary"></div><button id="export-kit" class="primary"><svg><use href="#i-down"/></svg>Download print kit</button><p class="fine">Includes food G-code, dispensing-off air traces, flat artwork, base models and a reusable work file. Check the air trace and valve operation on the actual plate first.</p>
+<details><summary>Workshop trials and other models</summary><p>Test a protein-bar dough wall and gable before baking the display kit. Preprint the mini village for edible-ink decorating. For the live figure station, test adhesion and clearance on the flat center of a secured paper plate.</p><button id="layer-trial" class="secondary">Download one vs. two base layers</button><p class="fine">Same figure, pattern and print position in both tests. Compare them with the same syringe.</p><button id="ball" class="secondary">Download 40 mm ornament model</button><p class="fine">For a separate material printer. Print two 1 mm shell halves, flat rim down, in gradient filament or with height-based color changes. Join the rims after printing.</p></details><p role="status" id="setup-status" class="message"></p></dialog>
+<script src="vendor/clipper.js"></script><script src="paths.js"></script><script type="module" src="workshop/app.js"></script>
+</body></html>
+
