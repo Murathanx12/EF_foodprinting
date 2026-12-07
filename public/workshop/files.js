@@ -120,9 +120,10 @@ function kitFiles(state,ids,ini){
 }
 export const kit=(state,ids,ini)=>zip(kitFiles(state,ids,ini));
 export function layerTrial(state,ini){
-  const files={"COMPARE.txt":"Use the same figure, top pattern, material batch, syringe, plate stock, registration, speed and recipe for A and B. Print A with one solid base and B with two. Note interruptions during extrusion and photograph both before and after baking. Compare gaps, handling, and breakage. A stronger second base can cover a gap without fixing its cause."};
+  const files={"COMPARE.txt":"Use the same figure, top pattern, material batch, loaded syringe, plate stock, registration, speed and recipe for A and B. The trials use one dough nozzle and omit colored icing. A has one solid base and B has two. Note interruptions during extrusion and photograph both before and after baking. Compare gaps, handling and breakage. A stronger second base can cover a gap without fixing its cause."};
   for(const n of [1,2]){
-    const trial={...state,manLayers:n};
+    const man={...state.parts.man,strokes:[],patternInk:"dough"};
+    const trial={...state,manLayers:n,parts:{...state.parts,man}};
     for(const [name,data] of Object.entries(kitFiles(trial,["man"],ini)))files[(n===1?"A-one-base/":"B-two-bases/")+name]=data;
   }
   return zip(files);
