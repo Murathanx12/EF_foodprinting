@@ -1,0 +1,3 @@
+*.gcode -text
+*.3mf binary
+*.blend binary

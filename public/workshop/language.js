@@ -474,12 +474,13 @@ const strings={
   "关闭"
  ]
 };
-const key="ef-studio-language", locales=["en","yue","zh"];
-let current="en";
-try{current=new URLSearchParams(location.search).get("lang")||localStorage.getItem(key)||"en";}catch{}
-if(!locales.includes(current))current="en";
+Object.assign(strings,{"Pick a shape, decorate it, and send it to print.":["揀個形狀，加啲花紋，再送去打印啦！","选个形状，加上花纹，再送去打印吧！"],"Print the drawing sheet ↗":["打印畫紙 ↗","打印画纸 ↗"],"Pick a template":["揀款式","选款式"],"Pick a filling.":["想要實心定係花紋？","想要实心还是花纹？"],"On a full cookie, draw or stamp with white icing.":["用白色糖霜畫個笑面，或者蓋個印仔啦！","用白色糖霜画个笑脸，或者盖个印章吧！"],"Full":["實心","实心"],"Honeycomb":["蜂巢","蜂巢"],"Waves":["波浪","波浪"],"Stripes":["斜線","斜线"],"Round cookie":["圓餅","圆饼"],"Christmas tree":["聖誕樹","圣诞树"],"Star cookie":["星星","星星"],"Your pattern is ready.":["你嘅花紋整好喇！","你的花纹做好啦！"],"What is your nickname?":["你叫咩名呀？","你的小名是什么？"],"Your nickname and cookie appear on the event print bench.":["填個花名就得喇。活動打印台會顯示你嘅花名同曲奇。","填个昵称就好。活动打印台会显示你的昵称和饼干。"],"Nickname":["花名","昵称"],"Send my cookie":["送去打印台","送去打印台"],"Your cookie is on the print bench!":["送到打印台喇！","送到打印台啦！"],"Could not send your cookie. Please try again.":["未送到呀，再試一次啦。","还没送到，请再试一次。"],"Choose one filling below.":["睇唔清你揀咗邊款。喺下面揀一款啦。","看不清你选了哪款，在下方选一款吧。"],"ElevateFoods Technology Limited":["ElevateFoods Technology Limited","ElevateFoods Technology Limited"]});
+const locales=["en","yue","zh"];
+let current="yue";
+try{current=new URLSearchParams(location.search).get("lang")||"yue";}catch{}
+if(!locales.includes(current))current="yue";
 export const language=()=>current;
-export function setLanguage(value){current=locales.includes(value)?value:"en";try{localStorage.setItem(key,current);}catch{}}
+export function setLanguage(value){current=locales.includes(value)?value:"yue";}
 export const t=source=>current==="en"?source:strings[source]?.[current==="yue"?0:1]||source;
 const text=[],attributes=[];
 export function localize(){
@@ -493,5 +494,5 @@ export function localize(){
   for(const [node,value] of text)node.textContent=t(value);
   for(const [el,attr,value] of attributes)el.setAttribute(attr,t(value));
   document.documentElement.lang={en:"en",yue:"yue-Hant-HK",zh:"zh-Hans"}[current];
-  document.title=t("Gingerbread Studio")+" | Elevate Foods";
+  document.title=t("Gingerbread Studio")+" | ElevateFoods";
 }

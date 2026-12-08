@@ -1,4 +1,9 @@
 const words = {
+  "compact": [
+    "Download small house · one tray · T1 G-code",
+    "下載細屋仔 · 一盤 · T1 G-code",
+    "下载小屋 · 一盘 · T1 G-code"
+  ],
   "title": [
     "Revised gingerbread house",
     "新版榫接薑餅屋",
@@ -20,9 +25,9 @@ const words = {
     "下载新版套件"
   ],
   "viewPlates": [
-    "View three prepared plates",
-    "睇三塊預設打印盤",
-    "查看三个预设打印盘"
+    "Full-size house · three trays",
+    "原尺寸薑餅屋 · 三盤",
+    "原尺寸姜饼屋 · 三盘"
   ],
   "plates": [
     "Print plates",
@@ -105,9 +110,9 @@ const words = {
     "这座小屋由七块板组成。侧墙插入正方形底板，屋顶板套在侧墙和山墙的榫头上。"
   ],
   "dimensions": [
-    "Square base 160 × 160 mm · Base and sidewalls 5.0 mm thick · Gables and roofs 4.8 mm thick",
-    "正方形底板 160 × 160 毫米 · 底板同側牆厚 5.0 毫米 · 山牆同屋頂厚 4.8 毫米",
-    "正方形底板 160 × 160 毫米 · 底板和侧墙厚 5.0 毫米 · 山墙和屋顶厚 4.8 毫米"
+    "Full-size model shown · 160 × 160 mm base · Base and walls 5.0 mm thick · Gables and roofs 4.8 mm thick",
+    "圖中係原尺寸模型 · 底板 160 × 160 毫米 · 底板同側牆厚 5.0 毫米 · 山牆同屋頂厚 4.8 毫米",
+    "图中为原尺寸模型 · 底板 160 × 160 毫米 · 底板和侧墙厚 5.0 毫米 · 山墙和屋顶厚 4.8 毫米"
   ],
   "fit": [
     "Check the fit of the cooled pieces before assembly. Baking can change the width of a tab or slot.",

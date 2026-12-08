@@ -82,6 +82,14 @@ export function plan(state,id,print={}){
   const part=print.part??geometry(state,id), cfg=print.settings??state.parts[id], region=print.region??solidRegion(part,cfg.opening);
   const baseLayers=print.baseLayers??(id==="man"?state.manLayers:id==="tree"?1:state.houseLayers);
   const inside=offset(region,-bead/2);
+  if(id==="man" && cfg.cookieFill && cfg.cookieFill!=="full"){
+    const boundary=contours(inside).map(closed);
+    const lattice=orderAndJoin(crop(decorativeFill(part,cfg.cookieFill,cfg.spacing),inside).filter(p=>pathLength(p)>.8));
+    const paths=[...boundary,...lattice];
+    const footprint=beadContours(paths);
+    const bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:thickness(i+1),paths}));
+    return {part,region:footprint,baseLayers,bases,surface:[],layers:bases};
+  }
   const bases=planBaseLayers(part,region,Array.from({length:baseLayers},(_,i)=>i),inside);
   // A newer color owns its full bead width. A matching color can meet and
   // overlap at the joint, while retracing an existing centerline adds no pass.
@@ -127,4 +135,3 @@ export function gcode(job,layer,state,dry=false){
   out.push("G1 Z"+f(lift)+" F180");if(!dry)out.push("G1 E"+(e-1).toFixed(5)+" F2400","G92 E0");
   out.push("; Close/lift the dispensing tip at the panel before running another file.","");return out.join("\n");
 }
-

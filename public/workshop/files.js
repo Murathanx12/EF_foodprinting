@@ -34,6 +34,40 @@ export function binarySTL(faces){
     [...cross.map(n=>n/len),...a,...b,...c].forEach((n,j)=>v.setFloat32(84+50*i+4*j,n===0?0:n,true));
   });return buf;
 }
+// Earcut can bridge several aligned holes along one straight edge. Split
+// those unmatched cap edges at existing ring vertices to keep STL facets joined.
+function capTriangles(points,rings,holesAt){
+  const indices=earcut(points.flatMap(p=>[p.X,p.Y]),holesAt),edges=new Map(),boundary=new Set();
+  const key=(a,b)=>a<b?a+","+b:b+","+a;
+  let start=0;
+  for(const r of rings){for(let i=0;i<r.length;i++)boundary.add(key(start+i,start+(i+1)%r.length));start+=r.length;}
+  for(let i=0;i<indices.length;i+=3)for(let j=0;j<3;j++){
+    const k=key(indices[i+j],indices[i+(j+1)%3]);edges.set(k,(edges.get(k)||0)+1);
+  }
+  const cuts=new Map();
+  for(const [edge,count] of edges){
+    if(count!==1||boundary.has(edge))continue;
+    const [a,b]=edge.split(",").map(Number),p=points[a],q=points[b],dx=q.X-p.X,dy=q.Y-p.Y,len=dx*dx+dy*dy;
+    const on=[];
+    for(let i=0;i<points.length;i++){
+      const x=points[i].X-p.X,y=points[i].Y-p.Y,t=x*dx+y*dy;
+      if(t>0&&t<len&&x*dy===y*dx)on.push([t,i]);
+    }
+    if(on.length)cuts.set(edge,on.sort((x,y)=>x[0]-y[0]).map(x=>x[1]));
+  }
+  const faces=[];
+  for(let i=0;i<indices.length;i+=3){
+    const tri=indices.slice(i,i+3),ring=[];
+    for(let j=0;j<3;j++){
+      const a=tri[j],b=tri[(j+1)%3],extra=cuts.get(key(a,b))||[];
+      ring.push(points[a],...(a<b?extra:extra.slice().reverse()).map(n=>points[n]));
+    }
+    if(ring.length===3){faces.push(ring);continue;}
+    const mid={X:tri.reduce((n,j)=>n+points[j].X,0)/3,Y:tri.reduce((n,j)=>n+points[j].Y,0)/3};
+    for(let j=0;j<ring.length;j++)faces.push([mid,ring[j],ring[(j+1)%ring.length]]);
+  }
+  return faces;
+}
 // Triangulate each shell with its own holes. Islands inside openings form separate shells.
 export function panelSTL(job,layers=job.baseLayers,bottom=0,top=thickness(layers)){
   const C=globalThis.ClipperLib,clip=new C.Clipper(),tree=new C.PolyTree();
@@ -50,9 +84,7 @@ export function panelSTL(job,layers=job.baseLayers,bottom=0,top=thickness(layers
         points.push(...r);
         r.forEach((a,i)=>{const b=r[(i+1)%r.length];faces.push([vertex(a,bottom),vertex(b,z),vertex(b,bottom)],[vertex(a,bottom),vertex(a,z),vertex(b,z)])});
       }
-      const indices=earcut(points.flatMap(p=>[p.X,p.Y]),holesAt);
-      for(let i=0;i<indices.length;i+=3){
-        const [a,b,c]=[points[indices[i]],points[indices[i+1]],points[indices[i+2]]];
+      for(const [a,b,c] of capTriangles(points,rings,holesAt)){
         faces.push([vertex(c,z),vertex(b,z),vertex(a,z)],[vertex(a,bottom),vertex(b,bottom),vertex(c,bottom)]);
       }
     }

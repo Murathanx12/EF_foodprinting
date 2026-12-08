@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFile} from "node:fs/promises";
+import {randomUUID} from "node:crypto";
+const require=createRequire(import.meta.url);
+globalThis.ClipperLib=require("../public/vendor/clipper.js");
+globalThis.FoodPaths=require("../public/paths.js");
+const {newDesign,setCookieTemplate}=await import("../public/workshop/model.js");
+const {initialSettings,readBed}=await import("../public/workshop/plate.js");
+const {item,mixedMesh}=await import("../public/workshop/mixed-plate.js");
+const {completeCode,toolOffsets}=await import("../public/workshop/complete-code.js");
+const {cleanSubmission,handle}=await import("../lib/submissions.mjs");
+const ini=await readFile(new URL("../public/workshop/machine.ini",import.meta.url),"utf8");
+const bed=readBed(ini),offsets=toolOffsets(ini);
+for(const template of ["classic","heart","blank","round","tree","star"]){
+  const design=setCookieTemplate(newDesign(),template);
+  for(const pattern of ["full","honey","waves","stripes"]){
+    design.parts.man.cookieFill=pattern;
+    const settings=initialSettings(design),o=item(design,settings,"sample",[225,100],0,bed);
+    const code=completeCode([o],bed,offsets);
+    assert.equal(o.job.bases.length,3);assert.equal((code.match(/^G28$/gm)||[]).length,1);
+    assert(!/^G4\b|^M(?:190|109|0|1)\b/m.test(code));assert(!/F180\b/.test(code));
+    assert.equal(code.match(/^T1$/gm).length,1);assert(code.includes("G1 F4200"));assert(code.endsWith("G28 X0\nM84\n"));
+    if(pattern!=="full"){assert(!o.job.surface.length);assert(o.job.region.length>1);assert(!/^T0$/m.test(code));}
+    else if(o.job.surface.length){assert.equal(settings.icing,3);assert(code.includes("T0\nG92 E0"));assert(o.job.surface.every(l=>l.ink==="white"));}
+    const mesh=mixedMesh([o],bed,"base"),view=new DataView(mesh.buffer),facets=view.getUint32(80,true);
+    const edges=new Map();
+    for(let i=0;i<facets;i++){
+      const pts=Array.from({length:3},(_,p)=>Array.from({length:3},(_,d)=>view.getFloat32(84+i*50+12+p*12+d*4,true).toFixed(3)).join(","));
+      for(let j=0;j<3;j++){const key=[pts[j],pts[(j+1)%3]].sort().join("/");edges.set(key,(edges.get(key)||0)+1);}
+    }
+    assert([...edges.values()].every(c=>c===2),template+" "+pattern+" base mesh must be manifold");
+    assert.throws(()=>completeCode([{...o,center:[55,95]}],bed,offsets));
+    const data={submissionId:randomUUID(),design,name:"阿寶"};
+    assert.equal(cleanSubmission(data).id,cleanSubmission(data).id);
+    assert.notEqual(cleanSubmission({...data,name:"小星"}).id,cleanSubmission(data).id);
+    if(pattern!=="full")assert.equal(cleanSubmission(data).design.parts.man.strokes.length,0);
+  }
+}
+const design=setCookieTemplate(newDesign(),"classic");
+const entries=new Map();let reads=0;
+const store={
+  save:e=>{if(!entries.has(e.id))entries.set(e.id,e);},
+  list:()=>Array.from(entries.values(),({id,createdAt})=>({id,createdAt})),
+  read:id=>{reads++;return entries.get(id);}
+};
+async function http(method,url,body){
+  let status,data;
+  await handle({method,url,body,headers:{"content-type":"application/json"}},{writeHead:s=>status=s,end:json=>data=JSON.parse(json)},store);
+  assert(status>=200&&status<300);return data;
+}
+const uploads=Array.from({length:20},(_,i)=>({name:"Cookie "+i,submissionId:randomUUID(),design}));
+await Promise.all([...uploads,uploads[0]].map(body=>http("POST","/api/designs",body)));
+assert.equal(entries.size,20);
+const page=await http("GET","/api/designs");assert.equal(reads,12);assert.equal(page.designs.length,12);
+assert(page.designs.every(row=>row.card.name&&row.card.strokes.length&&!row.design));
+await http("GET","/api/designs?known="+page.designs.map(row=>row.id).join(","));assert.equal(reads,12);
+await http("POST","/api/designs",{name:"New visitor",submissionId:randomUUID(),design});
+const next=await http("GET","/api/designs?before="+page.next);assert.equal(next.designs.length,8);
+assert.equal(new Set([...page.designs,...next.designs].map(row=>row.id)).size,20);
+assert.equal((await http("GET","/api/designs?id="+page.designs[0].id)).name,page.designs[0].card.name);
+console.log("Showcase checks passed for 24 cookie combinations, white icing, manifold patterned STLs, three registered layers, reachable nozzle offsets, complete startup, concurrent uploads, cached thumbnails, cursor paging and retry identities.");

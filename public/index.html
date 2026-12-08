@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="yue-Hant-HK"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#5e1c30">
-<meta name="description" content="Draw icing, turn a photo into a cookie design, or decorate a seven-piece gingerbread house with Elevate Foods.">
-<title>Gingerbread Studio | Elevate Foods</title><link rel="icon" href="workshop/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="workshop/site.css">
+<meta name="description" content="畫薑餅、揀花紋，再將設計送去 ElevateFoods 打印。">
+<title>薑餅工作室 | ElevateFoods</title><link rel="icon" href="workshop/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="workshop/site.css">
 </head><body>
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <symbol id="i-man" viewBox="0 0 24 24"><path d="M9.6 8a3.8 3.8 0 1 1 4.8 0l4.1-1.1c3.4-.9 4.3 2.9 1.8 4.3l-4.2 2.5 2.2 5.1c1.3 3.1-2.4 4.5-3.9 2l-2.4-3.6-2.4 3.6c-1.6 2.5-5.2 1.1-3.9-2l2.2-5.1-4.2-2.5c-2.5-1.4-1.6-5.2 1.8-4.3z"/></symbol>
@@ -18,42 +18,20 @@
 <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
 <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1z"/></symbol>
 </svg>
-<header><div class="bar"><a class="brand" href="./"><img src="workshop/mark.svg" alt="">Elevate Foods</a><a class="header-btn" href="./help/">How to use the studio</a></div></header>
-<main>
-<div class="intro"><div><h1>Gingerbread Studio</h1><p>Shape a cookie, add your icing, then send it to the print bench.</p></div>
-<nav class="tabs" aria-label="Design type"><button id="tab-man" aria-pressed="true"><svg><use href="#i-man"/></svg>Cookie</button><button id="tab-house" aria-pressed="false"><svg><use href="#i-house"/></svg>House</button></nav></div>
-<div class="workspace">
-<section class="mat-column" aria-label="Design preview"><div class="mat" id="mat">
+<header><div class="bar"><a class="brand" href="./"><img src="workshop/mark.svg" alt="">ElevateFoods</a><a class="header-btn" href="/help/">How to use the studio</a></div></header>
+<main><div class="intro"><div><h1>Gingerbread Studio</h1><p>Pick a shape, decorate it, and send it to print.</p></div><a class="worksheet-link" href="/downloads/worksheet.pdf" target="_blank" rel="noopener">Print the drawing sheet ↗</a></div>
+<div class="workspace"><section class="mat-column" aria-label="Design preview"><div class="mat" id="mat">
 <div class="mat-top"><span id="mat-label">Cookie canvas</span><div class="history"><button id="undo" aria-label="Undo" title="Undo"><svg><use href="#i-undo"/></svg></button><button id="redo" aria-label="Redo" title="Redo"><svg><use href="#i-redo"/></svg></button></div></div>
-<svg id="canvas" class="canvas" role="img" aria-label="Editable gingerbread design"></svg>
-<div class="mat-bottom"><button id="picture-shortcut"><svg><use href="#i-photo"/></svg>Add your picture</button><button hidden id="assembled"><svg><use href="#i-box"/></svg>View house</button><span id="mat-size"></span></div></div>
-<div class="caption"><svg><use href="#i-pencil"/></svg><span id="hint"></span></div></section>
-<section class="controls" aria-label="Design tools">
-<section id="create-step" class="step"><div class="control-head"><span class="step-number">1</span><h2>Choose your cookie</h2></div>
-<div id="starter-row"><p class="field-title">Pick a cookie, or make your own shape.</p><div id="presets" class="presets"></div></div>
-<div class="tools" id="shape-tools"><button id="upload-outline"><svg><use href="#i-photo"/></svg>Add picture</button><button id="draw-outline"><svg><use href="#i-pencil"/></svg>Draw shape</button></div>
-<div id="drawing-actions" hidden><p>Draw on the mat. We join the ends for you.</p><button id="finish-outline" class="secondary">Use this shape</button> <button id="cancel-outline" class="text-btn">Cancel</button></div></section>
-<section id="house-choices" class="step" hidden>
-<aside class="house-slicer"><img src="/downloads/slot-house-v2/assembled.webp" loading="lazy" alt=""><div><h2>Print the interlocking house</h2><a class="house-slice-action" href="/operator.html?design=slot-house">Slice house parts</a><a class="house-guide-link" href="/downloads/slot-house-v2/">Assembly guide and print plates</a></div></aside>
-<div class="control-head"><span class="step-number">1</span><h2>Choose a house piece</h2></div><div class="choices" id="sizes"></div><div id="pieces" class="pieces"></div></section>
-<section id="design-controls" class="step"><div class="control-head"><span class="step-number">2</span><h2 id="controls-title">Decorate your cookie</h2></div>
-<p>Draw icing or tap a stamp onto your cookie.</p>
-<div class="tools" id="tools"><button data-tool="draw"><svg><use href="#i-pencil"/></svg>Draw</button><button data-tool="stamp"><svg><use href="#i-stamp"/></svg>Stamp</button></div>
-
-<div id="stamps-row" hidden><p class="field-title">Choose a stamp</p><div id="stamps" class="stamp-list"></div></div>
-<fieldset id="ink-field"><legend>Icing color</legend><div id="palette" class="palette"></div></fieldset>
-<div id="imported-row" hidden><label for="imported-marks">Picture details</label><select id="imported-marks"></select><button id="recolor-mark" class="text-btn">Apply icing color</button> <button id="remove-mark" class="text-btn">Remove detail</button></div>
-<details id="surface-options"><summary>Surface pattern</summary>
-<label>Pattern<select id="pattern"></select></label><label id="opening-label" hidden>Opening<select id="opening"><option value="none">Solid wall</option><option value="square">Square window</option><option value="round">Round window</option><option value="door">Doorway</option></select></label>
-<label id="pitch-row" class="range-row">Pattern spacing <output id="pitch-label"></output><input type="range" id="pitch" min="8" max="24" step="1"></label>
-<label id="pattern-color-row">Pattern color<select id="pattern-color"><option value="dough">Cookie dough</option><option value="white">White</option><option value="green">Green</option><option value="red">Red</option></select></label></details></section>
-<section class="step upload-step"><div class="control-head"><span class="step-number">3</span><h2>Upload your design</h2></div><p>Send your finished design to the Elevate Foods print bench.</p><button id="submit-design" class="primary"><svg><use href="#i-down" transform="rotate(180 12 12)"/></svg>Upload design</button><p id="upload-status" role="status" aria-live="polite"></p>
-<details><summary>Save or open a work file</summary><button id="save" class="text-btn">Save a copy</button> <button id="open-file" class="text-btn">Open saved design</button></details></section>
-</section></div>
-<footer><div><strong>Elevate Foods Technology Limited</strong><p>Food printing workshop</p></div><a href="operator.html">Bench tools ↗</a></footer>
-</main><label class="language-picker"><span aria-hidden="true">◎</span><select id="language" aria-label="Language"><option value="en">English</option><option value="yue">廣東話</option><option value="zh">普通话</option></select></label>
-<input id="work-file" type="file" accept=".json,application/json" hidden><input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
-<p id="notice" role="status" aria-live="polite"></p>
-<dialog id="photo-dialog"><div class="dialog-title"><h2>Trace your picture</h2><button data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div><svg id="photo-preview" class="photo-preview" role="img" aria-label="Cookie and icing preview"></svg><div id="place-art"><label class="range-row">Drawing size<input type="range" id="import-size" min="10" max="92" value="48"></label><label class="range-row">Across<input type="range" id="import-x" min="5" max="95" value="50"></label><label class="range-row">Down<input type="range" id="import-y" min="5" max="95" value="50"></label></div><p class="message" id="trace-status"></p><button class="primary" id="apply-photo">Use this picture</button></dialog>
-<script src="vendor/clipper.js"></script><script src="paths.js"></script><script type="module" src="workshop/app.js"></script>
-</body></html>
+<svg id="canvas" class="canvas" role="img" aria-label="Editable gingerbread design"></svg><div class="mat-bottom"><button id="picture-shortcut"><svg><use href="#i-photo"/></svg>Add your picture</button><span id="mat-size"></span></div></div><div class="caption"><svg><use href="#i-pencil"/></svg><span id="hint"></span></div></section>
+<section class="controls" aria-label="Design tools"><section id="create-step" class="step"><div class="control-head"><span class="step-number">1</span><h2>Choose your cookie</h2></div>
+<div class="tools" id="shape-tools"><button id="choose-template"><svg><use href="#i-man"/></svg>Pick a template</button><button id="upload-outline"><svg><use href="#i-photo"/></svg>Add picture</button><button id="draw-outline"><svg><use href="#i-pencil"/></svg>Draw shape</button></div>
+<div id="presets" class="presets"></div><div id="drawing-actions" hidden><p>Draw on the mat. We join the ends for you.</p><button id="finish-outline" class="secondary">Use this shape</button> <button id="cancel-outline" class="text-btn">Cancel</button></div></section>
+<section id="design-controls" class="step"><div class="control-head"><span class="step-number">2</span><h2>Decorate your cookie</h2></div><p>Pick a filling.</p><div class="fill-options" id="fill-options"></div>
+<div id="icing-controls"><p>On a full cookie, draw or stamp with white icing.</p><div class="tools" id="tools"><button data-tool="draw"><svg><use href="#i-pencil"/></svg>Draw</button><button data-tool="stamp"><svg><use href="#i-stamp"/></svg>Stamp</button></div>
+<div id="stamps-row" hidden><p class="field-title">Choose a stamp</p><div id="stamps" class="stamp-list"></div></div></div></section>
+<section class="step upload-step"><div class="control-head"><span class="step-number">3</span><h2>Upload your design</h2></div><button id="submit-design" class="primary"><svg><use href="#i-down" transform="rotate(180 12 12)"/></svg>Upload design</button><p id="upload-status" role="status" aria-live="polite"></p></section></section></div>
+<footer><div><strong>ElevateFoods Technology Limited</strong><p>Food printing workshop</p></div><a href="operator.html">Bench tools ↗</a></footer></main>
+<label class="language-picker"><span aria-hidden="true">◎</span><select id="language" aria-label="Language"><option value="yue">廣東話</option><option value="en">English</option><option value="zh">普通话</option></select></label>
+<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><p id="notice" role="status" aria-live="polite"></p>
+<dialog id="name-dialog" aria-labelledby="name-title"><form id="name-form"><div class="dialog-title"><h2 id="name-title">What is your nickname?</h2><button type="button" id="cancel-name" aria-label="Close">×</button></div><p>Your nickname and cookie appear on the event print bench.</p><label for="visitor-name">Nickname</label><input id="visitor-name" required maxlength="32" autocomplete="off" dir="auto"><button class="primary" type="submit">Send my cookie</button></form></dialog>
+<script src="vendor/clipper.js"></script><script src="paths.js"></script><script type="module" src="workshop/app.js"></script></body></html>

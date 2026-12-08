@@ -1,51 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="yue-Hant-HK">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#632239">
-  <title>Video guides | Gingerbread Studio</title>
+  <title>一齊整薑餅人 | ElevateFoods</title>
   <link rel="icon" href="../workshop/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="guide.css">
 </head>
 <body>
-  <header>
-    <div class="bar">
-      <a href="../" class="brand"><img src="../workshop/mark.svg" alt="">Elevate Foods</a>
-      <a href="../" class="back" data-copy="back">Back to studio</a>
-    </div>
-  </header>
+  <header><div class="bar"><a href="../" class="brand"><img src="../workshop/mark.svg" alt="">ElevateFoods</a><a href="../" class="back">返去整薑餅 ↗</a></div></header>
   <main>
-    <div class="intro">
-      <h1 data-copy="title">Video guides</h1>
-      <label><span class="sr-only" data-copy="language">Language</span>
-        <select id="language" aria-label="Language">
-          <option value="en" lang="en">English</option>
-          <option value="yue" lang="yue-Hant">廣東話</option>
-          <option value="zh" lang="zh-Hans">普通话</option>
-        </select>
-      </label>
-    </div>
-    <nav id="guides" aria-label="Video guides">
-      <button type="button" aria-pressed="true" data-guide="website" data-copy="website">Website tour</button>
-      <button type="button" aria-pressed="false" data-guide="studio" data-copy="studio">Decorate a cookie</button>
-    </nav>
+    <div class="intro"><h1>一齊整薑餅人</h1></div>
     <div class="watch">
-      <video id="movie" playsinline controls preload="metadata" poster="website.jpg" aria-label="Studio tour">
-        <source src="website.mp4" type="video/mp4">
+      <video id="movie" playsinline controls preload="metadata" poster="studio.yue.jpg" aria-label="薑餅工作室廣東話教學">
+        <source src="studio.yue.mp4" type="video/mp4">
+        <track kind="captions" src="studio.yue.vtt" srclang="yue" label="廣東話">
       </video>
-      <section class="details" aria-labelledby="video-title">
-        <h2 id="video-title">Website tour</h2>
-        <p id="description"></p>
-        <p id="audio-info" data-copy="subtitles">Silent video with English subtitles</p>
-        <h3 data-copy="chapters">Chapters</h3>
-        <ol id="chapters"></ol>
-        <details><summary data-copy="transcript">Read transcript</summary><ol id="transcript"></ol></details>
-        <a id="download" href="website.mp4" download data-copy="download">Download video</a>
+      <section class="details">
+        <h2>跟住一齊做</h2>
+        <p>用畫紙或者手指畫個薑餅人，揀好花紋，再送去打印台。</p>
+        <p id="audio-info">全片有廣東話字幕，可以靜音睇。</p>
+        <ol id="chapters">
+          <li><button data-time="0"><span>0:00</span>揀款式或者自己畫</button></li>
+          <li><button data-time="8"><span>0:08</span>喺畫紙畫薑餅人</button></li>
+          <li><button data-time="15"><span>0:15</span>填黑一個圓圈，再影相</button></li>
+          <li><button data-time="33"><span>0:33</span>畫白色糖霜笑臉</button></li>
+          <li><button data-time="42"><span>0:42</span>用畫板同印仔</button></li>
+          <li><button data-time="53"><span>0:53</span>上載同打花名</button></li>
+        </ol>
+        <p><a id="download" href="studio.yue.mp4" download="ElevateFoods-Gingerbread-Studio-Cantonese.mp4">下載教學影片 ↓</a></p>
+        <p><a href="/downloads/worksheet.pdf" target="_blank" rel="noopener">打開 A4 畫紙 ↗</a></p>
       </section>
     </div>
-    <noscript><p>Play the website tour above or <a href="studio.mp4">watch the cookie-decorating video</a>.</p></noscript>
   </main>
   <script type="module" src="guide.js"></script>
-</body>
-</html>
+</body></html>

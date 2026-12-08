@@ -6,19 +6,19 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {handle} from "../lib/submissions.mjs";
 const root=path.resolve(process.env.STUDIO_PUBLIC_DIR || fileURLToPath(new URL("../public/",import.meta.url)));
-if(!process.env.GINGERBREAD_OPERATOR_KEY || !process.env.STUDIO_DB)throw Error("Set GINGERBREAD_OPERATOR_KEY and STUDIO_DB outside the public directory.");
+if(!process.env.STUDIO_DB)throw Error("Set STUDIO_DB outside the public directory.");
 const db=new DatabaseSync(process.env.STUDIO_DB);
-db.exec("CREATE TABLE IF NOT EXISTS designs (id TEXT PRIMARY KEY, createdAt TEXT NOT NULL, design TEXT NOT NULL)");
+db.exec("CREATE TABLE IF NOT EXISTS showcase_designs (id TEXT PRIMARY KEY, createdAt TEXT NOT NULL, name TEXT NOT NULL, design TEXT NOT NULL)");
 const store={
- save({id,createdAt,design}){db.prepare("INSERT OR IGNORE INTO designs VALUES (?,?,?)").run(id,createdAt,JSON.stringify(design));},
- list(){return db.prepare("SELECT id, createdAt FROM designs ORDER BY createdAt DESC").all();},
- read(id){const r=db.prepare("SELECT * FROM designs WHERE id=?").get(id);return r && {...r,design:JSON.parse(r.design)};}
+ save({id,createdAt,name,design}){db.prepare("INSERT OR IGNORE INTO showcase_designs VALUES (?,?,?,?)").run(id,createdAt,name,JSON.stringify(design));},
+ list(){return db.prepare("SELECT id, createdAt FROM showcase_designs ORDER BY createdAt DESC").all();},
+ read(id){const r=db.prepare("SELECT * FROM showcase_designs WHERE id=?").get(id);return r && {...r,design:JSON.parse(r.design)};}
 };
-const types={".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".json":"application/json",".mp4":"video/mp4",".vtt":"text/vtt",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp"};
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".json":"application/json",".mp4":"video/mp4",".vtt":"text/vtt",".pdf":"application/pdf",".png":"image/png",".jpg":"image/jpeg",".webp":"image/webp"};
 http.createServer(async(req,res)=>{
  try{
   const pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);
-  if(pathname==="/api/designs")return await handle(req,res,store,process.env.GINGERBREAD_OPERATOR_KEY);
+  if(pathname==="/api/designs")return await handle(req,res,store);
   if(!["HEAD","GET"].includes(req.method)){res.writeHead(405);return res.end();}
   const filename=path.resolve(root,"."+pathname+(pathname.endsWith("/")?"index.html":""));
   if(!filename.startsWith(root+path.sep))throw Error("outside");

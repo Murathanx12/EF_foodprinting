@@ -30,7 +30,7 @@ function bounds(o,bed) {
   const x=points.map(p=>p[0]),y=points.map(p=>bed.height-p[1]);
   return {left:Math.min(...x),right:Math.max(...x),bottom:Math.min(...y),top:Math.max(...y)};
 }
-export function placeNew(existing,o,bed) {
+export function placeNew(existing,o,bed,allowed=()=>true) {
   if (!existing.length) return [bed.width/2,bed.height/2];
   const local=bounds({...o,center:[0,0]},bed),others=existing.map(x=>bounds(x,bed));
   const gap=4;
@@ -45,7 +45,7 @@ export function placeNew(existing,o,bed) {
   for (const [x,y] of candidates) {
     const l=local.left+x,r=local.right+x,b=local.bottom+y,t=local.top+y;
     if (l<-.0001||r>bed.width+.0001||b<-.0001||t>bed.height+.0001) continue;
-    if (others.every(o=>r<=o.left-gap+.0001||l>=o.right+gap-.0001||t<=o.bottom-gap+.0001||b>=o.top+gap-.0001)) return [x,y];
+    if (allowed([x,y]) && others.every(o=>r<=o.left-gap+.0001||l>=o.right+gap-.0001||t<=o.bottom-gap+.0001||b>=o.top+gap-.0001)) return [x,y];
   }
   throw Error("No free position at this size. Resize or move an existing piece.");
 }

@@ -55,6 +55,20 @@ export function facePreset(style,part) {
   }
   return out;
 }
+export const cookieFills={full:"Full",honey:"Honeycomb",waves:"Waves",stripes:"Stripes"};
+export const cookieTemplates={classic:"Classic baker",heart:"Sweetheart",blank:"Blank cookie",round:"Round cookie",tree:"Christmas tree",star:"Star cookie"};
+export function setCookieTemplate(state,id){
+  if(!Object.hasOwn(cookieTemplates,id))throw Error("Choose a cookie template.");
+  delete state.outline;delete state.shapeSource;
+  if(id==="round")state.outline=normalizeOutline(ring(50,50,50).slice(0,-1));
+  if(id==="tree")state.outline=normalizeOutline(geometry(state,"tree").poly);
+  if(id==="star")state.outline=normalizeOutline(stampPaths.star[0].slice(0,-1));
+  const decorated=["classic","heart"].includes(id);
+  const strokes=decorated?facePreset(id,geometry(state,"man")).map(s=>({...s,ink:"white"})):[];
+  Object.assign(state.parts.man,{strokes,pattern:"plain",cookieFill:"full",spacing:15,preset:id});
+  state.manLayers=3;state.tools.white=0;
+  return state;
+}
 export function houseDimensions(size,layers){
   const mini=size==="mini", w=mini?36:160, d=mini?38:138, wall=mini?22:88, rise=mini?12:48;
   const t=thickness(layers), lip=mini?2:6, slope=Math.hypot(w/2,rise);
@@ -112,9 +126,9 @@ export function validateDesign(s){
   for(const ink of ["dough",...colors])if(!Number.isInteger(s.tools?.[ink])||s.tools[ink]<0||s.tools[ink]>3)throw Error("Invalid nozzle assignment.");
   for(const id of ["man",...Object.keys(panelNames),"tree"]){
     const p=s.parts?.[id];if(!p||!Object.hasOwn(patterns,p.pattern)||!["none","square","round","door"].includes(p.opening)||!Array.isArray(p.strokes)||p.strokes.length>500||!Number.isFinite(p.spacing)||p.spacing<8||p.spacing>24)throw Error("Invalid part settings.");
+    if(p.cookieFill!==undefined && (id!=="man" || !Object.hasOwn(cookieFills,p.cookieFill)))throw Error("Invalid cookie filling.");
     if(p.patternInk!==undefined&&!Object.hasOwn(materials,p.patternInk))throw Error("Invalid pattern color.");
     for(const l of p.strokes)if(!colors.includes(l.ink)||!Array.isArray(l.points)||l.points.length<2||l.points.length>4000||!l.points.every(a=>Array.isArray(a)&&a.length===2&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<1000)))throw Error("Invalid icing path.");
   }
   return s;
 }
-

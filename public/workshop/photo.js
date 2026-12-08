@@ -1,3 +1,4 @@
+import {readWorksheet} from "./worksheet.js";
 /* High contrast → one-pixel centerlines → connected, simplified polylines. */
 function thresholdFor(gray){
   const hist=new Uint32Array(256);for(const v of gray)hist[v]++;
@@ -39,6 +40,13 @@ export async function readPhoto(file){
   const url=URL.createObjectURL(file),img=new Image();
   try{
     img.src=url;await img.decode();
+    const bigScale=Math.min(1,760/Math.max(img.naturalWidth,img.naturalHeight));
+    const a=document.createElement("canvas");a.width=Math.max(1,Math.round(img.naturalWidth*bigScale));a.height=Math.max(1,Math.round(img.naturalHeight*bigScale));
+    const c=a.getContext("2d");c.fillStyle="white";c.fillRect(0,0,a.width,a.height);c.drawImage(img,0,0,a.width,a.height);
+    const pix=c.getImageData(0,0,a.width,a.height).data,mono=new Uint8Array(a.width*a.height);
+    for(let i=0;i<mono.length;i++)mono[i]=Math.round(.299*pix[i*4]+.587*pix[i*4+1]+.114*pix[i*4+2]);
+    const sheet=readWorksheet(mono,a.width,a.height);
+    if(sheet)return {...autoContrast(sheet.gray,sheet.w,sheet.h),worksheet:true,cookieFill:sheet.cookieFill};
     const scale=180/Math.max(img.naturalWidth,img.naturalHeight),w=Math.max(5,Math.round(img.naturalWidth*scale)+4),h=Math.max(5,Math.round(img.naturalHeight*scale)+4);
     const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");
     ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,2,2,w-4,h-4);
@@ -103,4 +111,3 @@ export function tracePhoto({gray,w,h},threshold){
   if(paths.length>220)throw Error("This image has too many small marks. Crop closer or use a simpler drawing.");
   return paths;
 }
-

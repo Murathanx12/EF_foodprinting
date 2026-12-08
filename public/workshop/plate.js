@@ -23,7 +23,7 @@ export function readBed(ini) {
 export function initialSettings(design, id = "man") {
   if(isCad(design))return cadSettings(design);
   return {id, height:null, base:id === "man" ? design.manLayers : id === "tree" ? 1 : design.houseLayers,
-    icing:1, tools:{...design.tools}};
+    icing:id==="man" && design.parts.man.cookieFill ? (design.parts.man.cookieFill==="full" ? 3 : 0) : 1, tools:{...design.tools}};
 }
 
 export function printJob(design, settings, bed) {
@@ -36,6 +36,7 @@ export function printJob(design, settings, bed) {
   if (!Number.isInteger(base) || base < 1 || base > 8 || !Number.isInteger(icing) || icing < 0 || icing > 8) {
     throw Error("Use 1–8 base layers and 0–8 icing layers.");
   }
+  if(design.parts[id]?.cookieFill && base<3)throw Error("活動曲奇嘅餅底最少要三層。");
   if (!inks.every(k => Number.isInteger(tools?.[k]) && tools[k] >= 0 && tools[k] <= 3)) {
     throw Error("Choose a nozzle between T0 and T3 for every material.");
   }

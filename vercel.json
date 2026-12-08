@@ -3,6 +3,10 @@
   "framework": null,
   "outputDirectory": "public",
   "headers": [
+    {"source": "/downloads/slot-house-v2/compact-house.gcode", "headers": [
+      {"key": "Content-Disposition", "value": "attachment; filename=compact-house.gcode"},
+      {"key": "Content-Type", "value": "application/octet-stream"}
+    ]},
     {"source": "/downloads/Gingerbread_USB_Kit.zip", "headers": [
       {"key": "Content-Disposition", "value": "attachment; filename=Gingerbread_USB_Kit.zip"},
       {"key": "Content-Type", "value": "application/zip"}
