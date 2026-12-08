@@ -162,10 +162,11 @@ function components(mask,w,h){
   return groups;
 }
 
-export function traceDesign(photo,level) {
+export function traceDesign(photo,level,{outlineOnly=false}={}) {
   const {gray,w,h}=photo;
   const mask=Uint8Array.from(gray,v=>Number(v<=level)),border=exterior(mask,w,h);
   const outline=normalizeOutline(border,{largest:true});
+  if(outlineOnly)return {outline,details:[],skipped:false};
   const xs=border.map(p=>p[0]),ys=border.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
   const x1=Math.max(...xs),y1=Math.max(...ys),scale=Math.min(150/(x1-x0),128/(y1-y0));
   const poly=border.map(([x,y])=>({X:Math.round(x*10),Y:Math.round(y*10)}));

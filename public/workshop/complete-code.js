@@ -13,7 +13,7 @@ export function reachableError(objects,bed,offsets){
     for(const tool of tools){
       const [dx,dy]=offsets[tool];
       for(const loop of o.job.region)for(const [x,y] of transform(loop,o,bed)){
-        if(x-dx<-.001||x-dx>bed.width+.001||bed.height-y-dy<-.001||bed.height-y-dy>bed.height+.001)return "第 "+(i+1)+" 件超出 T"+tool+" 噴嘴範圍。請移動位置。";
+        if(x-dx<-.001||x-dx>bed.width+.001||bed.height-y-dy<-.001||bed.height-y-dy>bed.height+.001)return "Move piece "+(i+1)+" within reach of nozzle T"+tool+".";
       }
     }
   }return "";
@@ -32,7 +32,7 @@ export function registerCenters(objects,centers,bed,offsets){
       }
     }
   });
-  if(left>right+.001||bottom>top+.001)throw Error("噴嘴到唔到全部組件，請轉動組件或縮細尺寸。");
+  if(left>right+.001||bottom>top+.001)throw Error("The nozzles cannot reach all pieces. Rotate or resize the pieces.");
   const x=Math.max(left,Math.min(right,0)),y=Math.max(bottom,Math.min(top,0));
   return centers.map(([cx,cy])=>[cx+x,cy+y]);
 }

@@ -1,4 +1,8 @@
 const strings={
+ "Add a photo of your outline or pick a style.":["加張外形圖畫嘅相，或者揀個款式。","添加轮廓画的照片，或选一个款式。"],
+ "Add photo":["加相片","添加照片"],
+ "Pick a style":["揀款式","选款式"],
+ "Tap for eyes, then draw a smile with white icing.":["點兩隻眼仔，再用白色糖霜畫個笑嘴。","点两只眼睛，再用白色糖霜画个笑脸。"],
  "Print the interlocking house":["打印拼砌薑餅屋","打印拼装姜饼屋"],
  "Slice house parts":["切片打印薑餅屋組件","为姜饼屋部件切片"],
  "Assembly guide and print plates":["組裝步驟同打印排版","组装步骤和打印排版"],

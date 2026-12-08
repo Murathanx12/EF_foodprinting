@@ -11,7 +11,13 @@
 <body>
   <header><div class="bar"><a href="../" class="brand"><img src="../workshop/mark.svg" alt="">ElevateFoods</a><a href="../" class="back">返去整薑餅 ↗</a></div></header>
   <main>
-    <div class="intro"><h1>一齊整薑餅人</h1></div>
+    <div class="intro">
+      <h1>一齊整薑餅人</h1>
+      <nav aria-label="影片語言 / Video language">
+        <button lang="yue-Hant-HK" data-lang="yue" aria-pressed="true">廣東話</button>
+        <button lang="en" data-lang="en" aria-pressed="false">English</button>
+      </nav>
+    </div>
     <div class="watch">
       <video id="movie" playsinline controls preload="metadata" poster="studio.yue.jpg" aria-label="薑餅工作室廣東話教學">
         <source src="studio.yue.mp4" type="video/mp4">
@@ -19,18 +25,18 @@
       </video>
       <section class="details">
         <h2>跟住一齊做</h2>
-        <p>用畫紙或者手指畫個薑餅人，揀好花紋，再送去打印台。</p>
-        <p id="audio-info">全片有廣東話字幕，可以靜音睇。</p>
+        <p id="summary">喺紙上畫個薑餅人，影張相，睇吓蜂巢花紋！你亦可以揀實心，再畫個糖霜笑臉。</p>
+        <p id="audio-info">片入面有廣東話字幕，靜音都睇得明。</p>
         <ol id="chapters">
-          <li><button data-time="0"><span>0:00</span>揀款式或者自己畫</button></li>
-          <li><button data-time="8"><span>0:08</span>喺畫紙畫薑餅人</button></li>
-          <li><button data-time="15"><span>0:15</span>填黑一個圓圈，再影相</button></li>
-          <li><button data-time="33"><span>0:33</span>畫白色糖霜笑臉</button></li>
-          <li><button data-time="42"><span>0:42</span>用畫板同印仔</button></li>
-          <li><button data-time="53"><span>0:53</span>上載同打花名</button></li>
+          <li><button data-time="3"><span>0:03</span><b>畫個薑餅人</b></button></li>
+          <li><button data-time="10"><span>0:10</span><b>揀蜂巢花紋</b></button></li>
+          <li><button data-time="15"><span>0:15</span><b>加入畫紙相片</b></button></li>
+          <li><button data-time="28"><span>0:28</span><b>由頭做個實心薑餅人</b></button></li>
+          <li><button data-time="41"><span>0:41</span><b>畫個糖霜笑臉</b></button></li>
+          <li><button data-time="52"><span>0:52</span><b>寫低個名，送出設計</b></button></li>
         </ol>
         <p><a id="download" href="studio.yue.mp4" download="ElevateFoods-Gingerbread-Studio-Cantonese.mp4">下載教學影片 ↓</a></p>
-        <p><a href="/downloads/worksheet.pdf" target="_blank" rel="noopener">打開 A4 畫紙 ↗</a></p>
+        <p><a id="worksheet" href="/downloads/worksheet.pdf" target="_blank" rel="noopener">打開 A4 畫紙 ↗</a></p>
       </section>
     </div>
   </main>

@@ -8,11 +8,10 @@ import {initialSettings,inks,pieces,printJob,readBed} from "./plate.js";
 import {arrangeObjects,item,maxObjects,mixedMesh,objectError,partName,placeNew,readPlate,transform,writePlate} from "./mixed-plate.js";
 
 const $=id=>document.getElementById(id);
-const displayNames={"Gingerbread":"薑餅人","Village tree":"村莊聖誕樹","Front gable":"前幅牆","Back gable":"後幅牆","Left wall":"左牆","Right wall":"右牆","Left roof":"左屋頂","Right roof":"右屋頂","Floor":"地板"};
-const option=(label,value)=>new Option(displayNames[label]||label,value);
-const exportIds=["base-stl","icing-stl","food","save"];
-const templates={classic:"經典薑餅人",sweet:"心心薑餅人",blank:"空白曲奇",round:"圓餅",star:"星星",cookieTree:"聖誕樹曲奇",tree:"村莊聖誕樹",house:"舊版展示屋",mini:"舊版迷你屋","slot-house":"舊版入榫屋"};
-const inkLabels={dough:"餅底",white:"白色糖霜",green:"綠色（舊版）",red:"紅色（舊版）"};
+const option=(label,value)=>new Option(label,value);
+const exportIds=["stl","food","save"];
+const templates={classic:"Classic baker",sweet:"Sweetheart",blank:"Blank cookie",round:"Round cake",star:"Star",cookieTree:"Christmas tree cookie",tree:"Village tree",house:"Legacy display house",mini:"Legacy mini house","slot-house":"Legacy interlocking house"};
+const inkLabels={dough:"Cookie base",white:"White icing",green:"Green (legacy)",red:"Red (legacy)"};
 let objects=[],selected=-1,bed,ini,drag=null,draftError="",pickRequest=0;
 const active=()=>objects[selected];
 let cadParts=[],catalogLoad,offsets;
@@ -21,12 +20,19 @@ const cadOptions=()=>cadParts.map((part,i)=>option(part.name,String(i)));
 function catalog(){
   if(cadParts.length)return Promise.resolve(cadParts);
   if(!catalogLoad)catalogLoad=fetch(cadCatalog).then(async response=>{
-    if(!response.ok)throw Error("暫時讀唔到舊版屋件。");
+    if(!response.ok)throw Error("Could not load the legacy house parts.");
     const data=await response.json();
-    if(!Array.isArray(data)||!data.length)throw Error("舊版屋件清單係空嘅。");
+    if(!Array.isArray(data)||!data.length)throw Error("The legacy house catalog is empty.");
     cadParts=data.map(cadPart);return cadParts;
   }).finally(()=>{catalogLoad=undefined;});
   return catalogLoad;
+}
+const housePieceNames={"正面":"Front gable","背面":"Back gable","左牆":"Left wall","右牆":"Right wall","左邊屋頂":"Left roof","右邊屋頂":"Right roof"};
+function benchName(o){
+  if(!isCad(o.design)||!Object.hasOwn(housePieceNames,o.design.name))return o.name;
+  if(o.name===o.design.name)return housePieceNames[o.design.name];
+  const [copy,piece]=o.name.split(" · ");
+  return /^\d+$/.test(copy)&&piece===o.design.name?copy+" · "+housePieceNames[piece]:o.name;
 }
 function makeCad(design){
   const {w,h}=cadBounds(design),angle=h>bed.height&&w<=bed.height&&h<=bed.width?90:0;
@@ -41,7 +47,7 @@ function defaultSettings(design,id){
 }
 function newTemplate(kind,id){
   if(kind==="slot-house"){
-    const part=cadParts[Number(id??0)];if(!part)throw Error("請揀一件舊版屋件。");
+    const part=cadParts[Number(id??0)];if(!part)throw Error("Choose a legacy house part.");
     return makeCad(part);
   }
   const design=newDesign(kind==="mini"?"mini":"display");
@@ -59,7 +65,7 @@ function select(i){selected=i;syncSelected();}
 function syncSelected(){
   draftError="";const o=active();
   for(const id of ["selected","piece","center-x","center-y","rotation","height","size","base","icing","arrange","copies","apply-count","add-copy","remove-copy",...inks.map(k=>"tool-"+k)])$(id).disabled=!o;
-  $("selected").replaceChildren(...objects.map((v,i)=>option((i+1)+". "+v.name+(isCad(v.design)?"":" · "+(displayNames[partName(v)]||partName(v))),String(i))));
+  $("selected").replaceChildren(...objects.map((v,i)=>option((i+1)+". "+benchName(v)+(isCad(v.design)?"":" · "+partName(v)),String(i))));
   $("selected").value=String(selected);
   if(o){
     const s=o.settings;
@@ -67,15 +73,15 @@ function syncSelected(){
     const selectedTemplate=cad?(cadParts.some(p=>p.name===o.design.name)?"slot-house":null):Object.keys(templates).find(key=>templates[key]===o.name);
     const external=$("template").querySelector('option[value="external"]');
     external?.remove();
-    if(!selectedTemplate){const entry=option(o.name,"external");entry.disabled=true;$("template").add(entry);}
+    if(!selectedTemplate){const entry=option(benchName(o),"external");entry.disabled=true;$("template").add(entry);}
     $("template").value=selectedTemplate||"external";$("piece").replaceChildren(...(cad?cadOptions():originalOptions()));
     if(cad){
       const index=cadParts.findIndex(p=>p.name===o.design.name);
-      if(index<0)$("piece").add(option(o.design.name,"saved"));
+      if(index<0)$("piece").add(option(housePieceNames[o.design.name]||o.design.name,"saved"));
       $("piece").value=index<0?"saved":String(index);
     }else $("piece").value=s.id;
     $("size").value=s.height===null?"original":[100,128,150].includes(s.height)?String(s.height):"custom";
-    $("size").querySelector('option[value="original"]').textContent="原本尺寸 · "+round(cad?cadBounds(o.design).h:geometry({...o.design,houseLayers:s.base},s.id).h)+" mm";
+    $("size").querySelector('option[value="original"]').textContent="Original size · "+round(cad?cadBounds(o.design).h:geometry({...o.design,houseLayers:s.base},s.id).h)+" mm";
     $("custom-label").hidden=$("size").value!=="custom";$("height").value=round(o.job.part.h);
     $("base").min=cad?cadSettings(o.design).base:o.design.parts[s.id]?.cookieFill?3:1;$("base").max=cad?Math.max(8,cadSettings(o.design).base):8;
     $("base").value=s.base;$("icing").value=s.icing;$("icing").disabled=cad;
@@ -84,7 +90,7 @@ function syncSelected(){
     $("icing").disabled=cad||Boolean(cfg?.cookieFill&&cfg.cookieFill!=="full");
     $("bench-spacing").hidden=!cfg?.cookieFill||cfg.cookieFill==="full";if(cfg)$("spacing").value=cfg.spacing;
     for(const k of inks)$("tool-"+k).closest("label").hidden=!o.job.layers.some(l=>l.ink===k);
-  }else{$("summary").textContent="打印盤係空嘅";$("template").selectedIndex=-1;}
+  }else{$("summary").textContent="The plate is empty";$("template").selectedIndex=-1;}
   msg("export-status");msg("design-status");render();
 }
 const grid='<defs><pattern id="plate-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#729798" stroke-width=".48"/></pattern></defs><rect width="100%" height="100%" fill="url(#plate-grid)"/>';
@@ -111,12 +117,12 @@ function render(){
   $("bed").innerHTML=defs+grid+preview.join("")+picked.join("");
   if(o){
     const w=o.job.part.w*(sizing?drag.factor:1),h=o.job.part.h*(sizing?drag.factor:1);
-    $("summary").textContent=objects.length+" 件 · 已揀組件 "+round(w)+" × "+round(h)+" mm"+(isCad(o.design)?" · "+round(o.design.thickness)+" 毫米厚":"");
+    $("summary").textContent=objects.length+(objects.length===1?" piece":" pieces")+" · Selected piece "+round(w)+" × "+round(h)+" mm"+(isCad(o.design)?" · "+round(o.design.thickness)+" mm thick":"");
     $("center-x").value=round(o.center[0]);$("center-y").value=round(o.center[1]);$("rotation").value=round(o.angle);
   }else{for(const id of ["center-x","center-y","rotation"])$(id).value="";}
-  msg("layout-status",sizing?"放手確認尺寸。":issue||"組件已放喺打印範圍入面。",Boolean(issue)&&Boolean(objects.length));
+  msg("layout-status",sizing?"Release to apply the new size.":issue||"All pieces fit within the printable area.",Boolean(issue)&&Boolean(objects.length));
   for(const id of exportIds)$(id).disabled=Boolean(issue)||Boolean(drag);
-  $("icing-stl").disabled ||= !objects.some(v=>v.job.surface.length);
+
 }
 function updateGeometry(){
   if(!active())return;
@@ -127,7 +133,7 @@ function updateGeometry(){
   catch(e){draftError=e.message;render();}
 }
 function append(newItems){
-  if(objects.length+newItems.length>maxObjects)throw Error("一盤最多放 "+maxObjects+" 件。");
+  if(objects.length+newItems.length>maxObjects)throw Error("A plate holds up to "+maxObjects+" pieces.");
   const next=objects.slice(),wasEmpty=!next.length;
   for(const o of newItems){
     const newObject={...o,settings:structuredClone(o.settings),center:[...o.center]};
@@ -145,7 +151,7 @@ function append(newItems){
 }
 function duplicate(count){
   try{
-    if(!Number.isInteger(count)||count<1||count>maxObjects)throw Error("請揀 1 至 48 件。");
+    if(!Number.isInteger(count)||count<1||count>maxObjects)throw Error("Choose between 1 and 48 pieces.");
     append(Array.from({length:count},()=>active()));
   }catch(e){msg("layout-status",e.message,true);}
 }
@@ -196,7 +202,7 @@ const records=new Map(),fullRecords=new Map();
 let listing=[],nextPage=null,chosenUpload="",galleryRequest=0;
 async function fetchDesign(query=""){
   const response=await fetch("/api/designs"+query,{cache:"no-store",credentials:"same-origin"});
-  if(!response.ok)throw Error("暫時讀唔到作品，請再試。");
+  if(!response.ok)throw Error("Could not load uploaded designs. Please try again.");
   return response.json();
 }
 async function getRecord(id){
@@ -218,7 +224,7 @@ async function loadGallery(more=false){
     }
     const ids=page.designs.map(r=>r.id).filter(id=>records.has(id));
     listing=more?[...new Set([...listing,...ids])]:ids;
-    nextPage=page.next;drawGallery();msg("inbox-status",listing.length?"":"未有作品。");
+    nextPage=page.next;drawGallery();msg("inbox-status",listing.length?"":"No designs have been uploaded yet.");
   }catch(err){if(seq===galleryRequest){msg("inbox-status",err.message,true);if($("picker").open)msg("picker-status",err.message,true);}}
 }
 function drawGallery(){
@@ -226,7 +232,7 @@ function drawGallery(){
     const wrap=$(id);wrap.replaceChildren();
     for(const token of listing){
       const record=records.get(token),b=document.createElement("button"),title=document.createElement("strong");
-      b.type="button";title.textContent=record.name||"薑餅";b.append(title);b.dataset.upload=token;
+      b.type="button";title.textContent=record.name||"Gingerbread";b.append(title);b.dataset.upload=token;
       const j=record.job,svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
       svg.setAttribute("viewBox",[-5,-5,j.part.w+10,j.part.h+10].join(" "));svg.setAttribute("aria-hidden","true");
       svg.innerHTML=artwork(j,id+token);b.append(svg);b.setAttribute("aria-pressed",String(chosenUpload===token&&id==="pick-grid"));
@@ -240,8 +246,8 @@ function drawGallery(){
   $("more-uploads").hidden=$("pick-more").hidden=nextPage===null;
 }
 async function fileData(file){
-  if(!file)throw Error("請揀設計或者排版檔。");
-  if(file.size>32*1024*1024)throw Error("請揀細過 32 MB 嘅檔案。");
+  if(!file)throw Error("Choose a design or plate file.");
+  if(file.size>32*1024*1024)throw Error("Choose a file smaller than 32 MB.");
   const data=JSON.parse(await file.text());return {data,items:readPlate(data,bed,file.name)};
 }
 function pickerSource(){
@@ -257,7 +263,7 @@ function showCadPreview(){
   svg.setAttribute("viewBox",[-5,-5,w+10,h+10].join(" "));
   const rings=part.loops.map(loop=>loop.map(([x,y])=>[x-x0,y1-y]));
   svg.innerHTML='<path d="'+pathData(rings,true)+'" fill="#ce945d" fill-rule="evenodd" stroke="#804b2b" stroke-width=".75"/>';
-  $("cad-picker-size").textContent=round(w)+" × "+round(h)+" × "+round(part.thickness)+" mm · "+cadSettings(part).base+" 層";
+  $("cad-picker-size").textContent=round(w)+" × "+round(h)+" × "+round(part.thickness)+" mm · "+cadSettings(part).base+" layers";
 }
 async function pickerTemplate(){
   $("cad-picker-preview").hidden=true;
@@ -267,7 +273,7 @@ async function pickerTemplate(){
     $("new-piece").value=k==="house"||k==="mini"?"front":k==="tree"?"tree":"man";
     msg("picker-status");return;
   }
-  $("new-piece").replaceChildren();msg("picker-status","正在讀取 CAD 組件…");
+  $("new-piece").replaceChildren();msg("picker-status","Loading CAD parts…");
   try{
     await catalog();if($("new-template").value!==k)return;
     $("new-piece").replaceChildren(...cadOptions());showCadPreview();msg("picker-status");
@@ -284,7 +290,7 @@ async function addPicked(){
     let next;const src=$("add-source").value;
     if(src==="file")next=(await fileData($("new-file").files[0])).items;
     else if(src==="upload"){
-      if(!chosenUpload)throw Error("請先揀一個作品。");
+      if(!chosenUpload)throw Error("Choose an uploaded design first.");
       const record=await getRecord(chosenUpload);
       next=readPlate(record.design,bed,record.name);
     }else {
@@ -323,7 +329,7 @@ function wire(){
   $("selected").onchange=e=>select(Number(e.target.value));
   for(const id of ["center-x","center-y","rotation"])$(id).onchange=()=>{
     const v=$(id).valueAsNumber;
-    if(!Number.isFinite(v)){draftError="請輸入位置或者角度數值。";msg("layout-status",draftError,true);for(const x of exportIds)$(x).disabled=true;return;}
+    if(!Number.isFinite(v)){draftError="Enter a number for the position or angle.";msg("layout-status",draftError,true);for(const x of exportIds)$(x).disabled=true;return;}
     if(id==="rotation")active().angle=v%360;else active().center[id==="center-x"?0:1]=v;
     updateGeometry();
   };
@@ -346,7 +352,7 @@ function wire(){
       const {data,items}=await fileData(file);
       if(items.some(o=>isCad(o.design)))await catalog().catch(()=>{});
       if(data.format==="elevate-food-plate-v1"||data.format==="elevate-food-plate-v2"){objects=items;select(0);}else replaceSelected(items[0]);
-      msg("design-status","已開啟 "+file.name);
+      msg("design-status","Opened "+file.name);
     }catch(err){msg("design-status",err.message,true);}finally{e.target.value="";}
   };
   for(const id of exportIds)$(id).onclick=()=>{
@@ -354,14 +360,14 @@ function wire(){
       const issue=draftError||objectError(objects,bed);if(issue)throw Error(issue);
       const prefix=objects.length+"-piece-";
       if(id==="save")download(prefix+"plate.gingerbread.json",writePlate(objects),"application/json");
-      else if(id.endsWith("-stl")){const kind=id.split("-")[0];download(prefix+kind+".stl",mixedMesh(objects,bed,kind),"model/stl");}
+      else if(id==="stl")download(prefix+"plate.stl",mixedMesh(objects,bed,"complete"),"model/stl");
       else download(prefix+"complete.gcode",completeCode(objects,bed,offsets));
-      msg("export-status","下載檔準備好喇。");
+      msg("export-status","Download ready.");
     }catch(e){msg("export-status",e.message,true);}
   };
 }
 try{
-  const response=await fetch("/workshop/machine.ini");if(!response.ok)throw Error("未能讀取打印機設定。");
+  const response=await fetch("/workshop/machine.ini");if(!response.ok)throw Error("Could not read the printer settings.");
   ini=await response.text();bed=readBed(ini);$("bed").setAttribute("viewBox","0 0 "+bed.width+" "+bed.height);
   $("bed-size").textContent=bed.width+" × "+bed.height+" mm";$("height").max=Math.floor(Math.hypot(bed.width,bed.height));
   offsets=toolOffsets(ini);wire();loadGallery();
@@ -369,13 +375,13 @@ try{
   setInterval(()=>{if(!document.hidden && $("inbox").open && !$("picker").open && listing.length<=12)loadGallery();},15000);
   const query=new URLSearchParams(location.search),batch=query.get("housePlate");
   if(query.has("showcasePlate")){
-    const kind=query.get("showcasePlate");if(!["display","family"].includes(kind))throw Error("請揀展示屋或者家庭屋。");
-    const response=await fetch("/downloads/showcase-houses/"+kind+".plate.json");if(!response.ok)throw Error("未能開啟薑餅屋排版。");
+    const kind=query.get("showcasePlate");if(!["display","family"].includes(kind))throw Error("Choose a display house or family house plate.");
+    const response=await fetch("/downloads/showcase-houses/"+kind+".plate.json");if(!response.ok)throw Error("Could not open the house plate.");
     objects=readPlate(await response.json(),bed);select(0);
   }else if(batch!==null){
-    syncSelected();if(!/^[1-3]$/.test(batch))throw Error("請揀第 1 至 3 盤。");
+    syncSelected();if(!/^[1-3]$/.test(batch))throw Error("Choose a plate from 1 to 3.");
     const plateResponse=await fetch("/downloads/slot-house-v2/plate-"+batch+".json");
-    if(!plateResponse.ok)throw Error("未能開啟呢個薑餅屋排版。");
+    if(!plateResponse.ok)throw Error("Could not open this house plate.");
     objects=readPlate(await plateResponse.json(),bed);
     await catalog().catch(()=>{});select(0);
   }else if(query.get("design")==="slot-house"){syncSelected();openPicker(true);}

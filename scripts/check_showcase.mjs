@@ -23,13 +23,20 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
     assert.equal(code.match(/^T1$/gm).length,1);assert(code.includes("G1 F4200"));assert(code.endsWith("G28 X0\nM84\n"));
     if(pattern!=="full"){assert(!o.job.surface.length);assert(o.job.region.length>1);assert(!/^T0$/m.test(code));}
     else if(o.job.surface.length){assert.equal(settings.icing,3);assert(code.includes("T0\nG92 E0"));assert(o.job.surface.every(l=>l.ink==="white"));}
-    const mesh=mixedMesh([o],bed,"base"),view=new DataView(mesh.buffer),facets=view.getUint32(80,true);
+    const mesh=mixedMesh([o],bed,"complete"),view=new DataView(mesh.buffer),facets=view.getUint32(80,true);
+    if(!o.job.surface.length)assert.deepEqual(mesh,mixedMesh([o],bed,"base"));
     const edges=new Map();
+    let maxZ=0;
     for(let i=0;i<facets;i++){
+      const zs=[0,1,2].map(p=>view.getFloat32(84+i*50+20+p*12,true));
+      maxZ=Math.max(maxZ,...zs);
+      // A down-facing triangle at the base/icing interface would be an internal cap.
+      if(zs.every(z=>Math.abs(z-o.job.bases.at(-1).z)<.00001))assert(view.getFloat32(84+i*50+8,true)>=0);
       const pts=Array.from({length:3},(_,p)=>Array.from({length:3},(_,d)=>view.getFloat32(84+i*50+12+p*12+d*4,true).toFixed(3)).join(","));
       for(let j=0;j<3;j++){const key=[pts[j],pts[(j+1)%3]].sort().join("/");edges.set(key,(edges.get(key)||0)+1);}
     }
-    assert([...edges.values()].every(c=>c===2),template+" "+pattern+" base mesh must be manifold");
+    assert(Math.abs(maxZ-o.job.layers.at(-1).z)<.00001);
+    assert([...edges.values()].every(c=>c===2),template+" "+pattern+" complete mesh must be manifold");
     assert.throws(()=>completeCode([{...o,center:[55,95]}],bed,offsets));
     const data={submissionId:randomUUID(),design,name:"阿寶"};
     assert.equal(cleanSubmission(data).id,cleanSubmission(data).id);

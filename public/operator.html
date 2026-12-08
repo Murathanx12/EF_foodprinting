@@ -1,42 +1,43 @@
 <!doctype html>
-<html lang="yue-Hant-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#632239"><meta name="robots" content="noindex"><title>打印工作台 · ElevateFoods</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#632239"><meta name="robots" content="noindex"><title>Print bench · ElevateFoods</title>
 <link rel="icon" href="/workshop/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/workshop/operator.css"></head>
 <body>
-<header><nav aria-label="Main navigation"><a class="brand" href="/"><img src="/workshop/mark.svg" alt="">ElevateFoods</a><a href="/">薑餅工作室 ↗</a></nav></header>
+<header><nav aria-label="Main navigation"><a class="brand" href="/"><img src="/workshop/mark.svg" alt="">ElevateFoods</a><a href="/">Gingerbread Studio ↗</a></nav></header>
 <main>
-<div class="heading"><div><p class="overline">薑餅工作室</p><h1>打印工作台</h1></div><a href="/help/">睇使用教學 ↗</a></div>
+<div class="heading"><div><p class="overline">Gingerbread Studio</p><h1>Print bench</h1></div><a href="/help/">Watch the tutorial ↗</a></div>
 <div class="workbench">
 <section class="board" aria-labelledby="bed-heading">
-<div class="board-head"><div><h2 id="bed-heading">打印盤</h2><span id="summary">讀取打印機設定…</span></div><span class="bed-size" id="bed-size"></span></div>
-<div class="canvas"><svg id="bed" tabindex="0" role="group" aria-label="打印盤。可以揀選、拖動、縮放或旋轉組件。"></svg><button id="add-new" type="button" class="primary">＋ 加入設計</button></div>
-<div class="axis"><span>↗ 原點喺左下角</span><span>毫米</span></div>
-<div class="layout"><div class="section-head"><h3>擺位</h3><button id="arrange" type="button">自動排位</button></div>
-<p class="hint">拖動組件換位，拖角仔改大細，拖圓點轉方向。</p>
-<label>揀咗嘅組件<select id="selected"></select></label>
-<div class="placement"><label>中心 X（毫米）<input id="center-x" type="number" step="any"></label><label>中心 Y（毫米）<input id="center-y" type="number" step="any"></label><label>旋轉（度）<input id="rotation" type="number" step="any"></label></div>
-<div class="copies"><label>新增數量 <input id="copies" type="number" min="1" max="48" step="1" value="1"></label><button id="apply-count">加入複本</button><button id="add-copy">複製</button><button id="remove-copy">刪除組件</button></div>
+<div class="board-head"><div><h2 id="bed-heading">Build plate</h2><span id="summary">Loading printer settings…</span></div><span class="bed-size" id="bed-size"></span></div>
+<div class="canvas"><svg id="bed" tabindex="0" role="group" aria-label="Print plate. Select, drag, resize or rotate a piece."></svg><button id="add-new" type="button" class="primary">＋ Add new design</button></div>
+<div class="axis"><span>↗ Origin at bottom left</span><span>mm</span></div>
+<div class="layout"><div class="section-head"><h3>Placement</h3><button id="arrange" type="button">Auto-arrange</button></div>
+<p class="hint">Drag a piece to move it, a corner to resize it or the round handle to rotate it.</p>
+<label>Selected piece<select id="selected"></select></label>
+<div class="placement"><label>Center X (mm)<input id="center-x" type="number" step="any"></label><label>Center Y (mm)<input id="center-y" type="number" step="any"></label><label>Rotation (degrees)<input id="rotation" type="number" step="any"></label></div>
+<div class="copies"><label>Copies to add <input id="copies" type="number" min="1" max="48" step="1" value="1"></label><button id="apply-count">Add copies</button><button id="add-copy">Duplicate</button><button id="remove-copy">Delete piece</button></div>
 <p id="layout-status" class="status" role="status"></p></div>
 </section>
 <div class="controls">
-<section><h2>目前嘅設計</h2>
-<label>款式<select id="template"><option value="classic">經典薑餅人</option><option value="sweet">心心薑餅人</option><option value="blank">空白曲奇</option><option value="tree">村莊聖誕樹 · 100 mm</option><option value="house">舊版展示屋</option><option value="mini">舊版迷你屋</option><option value="slot-house">舊版入榫屋 · CAD 組件</option></select></label>
-<label>打印組件<select id="piece"></select></label>
-<button type="button" id="open-file">開啟設計或排版檔</button><input id="file" type="file" accept=".json,application/json" hidden>
-<details id="inbox" open><summary>已上載嘅設計</summary><button type="button" id="refresh-uploads">更新作品</button><div class="upload-grid" id="upload-grid"></div><button type="button" id="more-uploads" hidden>睇多啲</button><p id="inbox-status" class="status" role="status"></p></details>
+<section><h2>Current design</h2>
+<label>Template<select id="template"><option value="classic">Classic baker</option><option value="sweet">Sweetheart</option><option value="blank">Blank cookie</option><option value="tree">Village tree · 100 mm</option><option value="house">Legacy display house</option><option value="mini">Legacy mini house</option><option value="slot-house">Legacy interlocking house · CAD parts</option></select></label>
+<label>Print piece<select id="piece"></select></label>
+<button type="button" id="open-file">Open design or plate file</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button id="save" class="link">Save editable plate</button>
+<details id="inbox" open><summary>Uploaded designs</summary><button type="button" id="refresh-uploads">Refresh designs</button><div class="upload-grid" id="upload-grid"></div><button type="button" id="more-uploads" hidden>Show more</button><p id="inbox-status" class="status" role="status"></p></details>
 <p id="design-status" class="status" role="status"></p></section>
-<section><h2>打印設定</h2><label>組件高度<select id="size"><option value="original">原本大細</option><option value="100">10 cm</option><option value="128">12.8 cm</option><option value="150">15 cm</option><option value="custom">自訂</option></select></label>
-<label id="custom-label" hidden>自訂高度（毫米）<input id="height" type="number" min="8" step="any"></label>
-<div class="pair"><label>餅底層數<input id="base" type="number" min="1" max="8" step="1"></label><label>糖霜層數<input id="icing" type="number" min="0" max="8" step="1"></label></div>
-<label id="bench-spacing" hidden>花紋間距（毫米）<input id="spacing" type="number" min="8" max="24" step="1"></label><details open><summary>噴嘴分配</summary><div class="tools" id="tools"></div></details></section>
-<section><h2>匯出打印檔</h2><button class="primary" id="food">下載成盤 G-code</button><p class="hint">成盤嘅底層同糖霜會順序打印。喺機上設定溫度。白色糖霜要裝喺指定噴嘴。</p><div class="pair"><button id="base-stl">餅底 STL</button><button id="icing-stl">糖霜 STL</button></div><button id="save" class="link">儲存可編輯排版</button><p id="export-status" class="status" role="status"></p></section></div></div><aside><h2>砌薑餅屋</h2><p>六塊餅用忌廉黏實，唔使打印地板。</p><div><a href="/downloads/showcase-houses/#display">大型展示屋 ↗</a><a href="/downloads/showcase-houses/#family">家庭迷你屋 ↗</a><a href="/operator.html?showcasePlate=display">編輯展示屋排版 ↗</a><a href="/operator.html?showcasePlate=family">編輯家庭屋排版 ↗</a></div></aside><details><summary>舊版設計同工具</summary><aside><h2>工作坊資料</h2><div><a href="/downloads/slot-house-v2/">舊版入榫屋組裝及打印檔 ↗</a><a href="/downloads/slot-house/">初版入榫屋 ↗</a><a href="/help/">工作室教學 ↗</a><a href="/bench.html">舊版工作台 ↗</a><a href="/downloads/workshop/one-vs-two-syringe.zip" download>單針筒及雙針筒測試 ↓</a></div></aside></details>
-</main><footer>ElevateFoods Technology Limited · 食物打印台</footer>
+<section><h2>Print settings</h2><label>Piece height<select id="size"><option value="original">Original size</option><option value="100">10 cm</option><option value="128">12.8 cm</option><option value="150">15 cm</option><option value="custom">Custom</option></select></label>
+<label id="custom-label" hidden>Custom height (mm)<input id="height" type="number" min="8" step="any"></label>
+<div class="pair"><label>Base layers<input id="base" type="number" min="1" max="8" step="1"></label><label>Icing layers<input id="icing" type="number" min="0" max="8" step="1"></label></div>
+<label id="bench-spacing" hidden>Pattern spacing (mm)<input id="spacing" type="number" min="8" max="24" step="1"></label><details open><summary>Nozzle assignments</summary><div class="tools" id="tools"></div></details></section>
+<section><h2>Export plate</h2><div class="pair"><button class="primary" id="food">Download G-code</button><button id="stl">Download STL</button></div><p class="hint">G-code prints the whole plate in layer order. Set temperatures on the machine and load white icing in its assigned nozzle. The STL includes the base and icing together.</p><p id="export-status" class="status" role="status"></p></section></div></div><aside><h2>Gingerbread houses</h2><p>Join the four walls and two roof panels with cream.</p><div><a href="/downloads/showcase-houses/#display">Display house ↗</a><a href="/downloads/showcase-houses/#family">Family mini houses ↗</a><a href="/operator.html?showcasePlate=display">Edit display house plate ↗</a><a href="/operator.html?showcasePlate=family">Edit family house plate ↗</a></div></aside><details><summary>Legacy designs and tools</summary><aside><h2>Workshop resources</h2><div><a href="/downloads/slot-house-v2/">Legacy interlocking house assembly and print files ↗</a><a href="/downloads/slot-house/">Original interlocking house ↗</a><a href="/help/">Studio tutorial ↗</a><a href="/bench.html">Legacy bench ↗</a><a href="/downloads/workshop/one-vs-two-syringe.zip" download>Single- and dual-syringe tests ↓</a></div></aside></details>
+</main><footer>ElevateFoods Technology Limited · Food printing bench</footer>
 <dialog id="picker" aria-labelledby="picker-title">
-<div class="section-head"><h2 id="picker-title">加入設計</h2><button type="button" id="close-picker" aria-label="關閉">×</button></div>
-<label>設計來源<select id="add-source"><option value="template">工作室款式</option><option value="upload">已上載嘅設計</option><option value="file">設計或排版檔</option></select></label>
-<div id="pick-template"><label>款式<select id="new-template"></select></label><label>打印組件<select id="new-piece"></select></label><div id="cad-picker-preview" hidden><svg aria-label="Native CAD contours" role="img"></svg><p class="hint" id="cad-picker-size"></p></div></div>
-<div id="pick-upload" hidden><div class="upload-grid" id="pick-grid"></div><button id="pick-more" type="button" hidden>睇多啲</button></div>
-<div id="pick-file" hidden><label>設計或排版檔<input type="file" id="new-file" accept=".json,application/json"></label></div>
-<p id="picker-status" class="status" role="status"></p><button id="add-confirm" class="primary">加入打印盤</button>
+<div class="section-head"><h2 id="picker-title">Add new design</h2><button type="button" id="close-picker" aria-label="Close">×</button></div>
+<label>Design source<select id="add-source"><option value="template">Studio templates</option><option value="upload">Uploaded designs</option><option value="file">Design or plate file</option></select></label>
+<div id="pick-template"><label>Template<select id="new-template"></select></label><label>Print piece<select id="new-piece"></select></label><div id="cad-picker-preview" hidden><svg aria-label="Native CAD contours" role="img"></svg><p class="hint" id="cad-picker-size"></p></div></div>
+<div id="pick-upload" hidden><div class="upload-grid" id="pick-grid"></div><button id="pick-more" type="button" hidden>Show more</button></div>
+<div id="pick-file" hidden><label>Design or plate file<input type="file" id="new-file" accept=".json,application/json"></label></div>
+<p id="picker-status" class="status" role="status"></p><button id="add-confirm" class="primary">Add to plate</button>
 </dialog>
 <script src="/vendor/clipper.js"></script><script src="/paths.js"></script><script type="module" src="/workshop/operator.js"></script></body></html>

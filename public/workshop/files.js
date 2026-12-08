@@ -69,28 +69,48 @@ function capTriangles(points,rings,holesAt){
   return faces;
 }
 // Triangulate each shell with its own holes. Islands inside openings form separate shells.
-export function panelSTL(job,layers=job.baseLayers,bottom=0,top=thickness(layers)){
-  const C=globalThis.ClipperLib,clip=new C.Clipper(),tree=new C.PolyTree();
-  const paths=job.region.map(r=>r.map(([x,y])=>({X:Math.round(x*1000),Y:Math.round(y*1000)})));
-  clip.AddPaths(paths,C.PolyType.ptSubject,true);
-  clip.Execute(C.ClipType.ctUnion,tree,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
-  const faces=[],z=top,vertex=(p,height)=>[p.X/1000,job.part.h-p.Y/1000,height];
-  function shell(node){
-    const holes=node.Childs(),rings=[node,...holes].map(n=>C.Clipper.CleanPolygon(n.Contour(),.5)).filter(r=>r.length>=3);
+export function panelSTL(job,layers=job.baseLayers,bottom=0,top=thickness(layers),icing=[],icingTop=top){
+  const C=globalThis.ClipperLib,faces=[];
+  const integers=region=>region.map(r=>r.map(([x,y])=>({X:Math.round(x*1000),Y:Math.round(y*1000)})));
+  const vertex=(p,height)=>[p.X/1000,job.part.h-p.Y/1000,height];
+  function clip(subject,mask=[],op=C.ClipType.ctUnion){
+    const engine=new C.Clipper(),tree=new C.PolyTree();
+    engine.AddPaths(subject,C.PolyType.ptSubject,true);
+    if(mask.length)engine.AddPaths(mask,C.PolyType.ptClip,true);
+    engine.Execute(op,tree,C.PolyFillType.pftNonZero,C.PolyFillType.pftNonZero);
+    return tree;
+  }
+  function shell(node,low,high,{base,lid,sides}){
+    const holes=node.Childs(),rings=[node,...holes].map(n=>hasIcing?n.Contour():C.Clipper.CleanPolygon(n.Contour(),.5)).filter(r=>r.length>=3);
     if(rings.length){
       const points=[],holesAt=[];
       for(const r of rings){
         if(points.length)holesAt.push(points.length);
         points.push(...r);
-        r.forEach((a,i)=>{const b=r[(i+1)%r.length];faces.push([vertex(a,bottom),vertex(b,z),vertex(b,bottom)],[vertex(a,bottom),vertex(a,z),vertex(b,z)])});
+        if(sides)r.forEach((a,i)=>{const b=r[(i+1)%r.length];faces.push([vertex(a,low),vertex(b,high),vertex(b,low)],[vertex(a,low),vertex(a,high),vertex(b,high)])});
       }
       for(const [a,b,c] of capTriangles(points,rings,holesAt)){
-        faces.push([vertex(c,z),vertex(b,z),vertex(a,z)],[vertex(a,bottom),vertex(b,bottom),vertex(c,bottom)]);
+        if(lid)faces.push([vertex(c,high),vertex(b,high),vertex(a,high)]);
+        if(base)faces.push([vertex(a,low),vertex(b,low),vertex(c,low)]);
       }
     }
-    holes.forEach(h=>h.Childs().forEach(shell));
+    holes.forEach(h=>h.Childs().forEach(n=>shell(n,low,high,{base,lid,sides})));
   }
-  tree.Childs().forEach(shell);
+  const base=clip(integers(job.region));
+  const hasIcing=icing.length>0&&icingTop>top;
+  base.Childs().forEach(n=>shell(n,bottom,top,{base:true,lid:!hasIcing,sides:true}));
+  if(hasIcing){
+    const outlines=C.Clipper.ClosedPathsFromPolyTree(base);
+    // The planner clips icing centerlines to the piece. At its exact edge a
+    // 0.01 mm shoulder prevents point-contact seams on the exported surface.
+    const inset=[],offset=new C.ClipperOffset();
+    offset.AddPaths(outlines,C.JoinType.jtMiter,C.EndType.etClosedPolygon);
+    offset.Execute(inset,-10);
+    const raised=clip(integers(icing),inset,C.ClipType.ctIntersection);
+    const exposed=clip(outlines,C.Clipper.ClosedPathsFromPolyTree(raised),C.ClipType.ctDifference);
+    exposed.Childs().forEach(n=>shell(n,top,top,{lid:true}));
+    raised.Childs().forEach(n=>shell(n,top,icingTop,{lid:true,sides:true}));
+  }
   return binarySTL(faces);
 }
 export function ballHalf(){

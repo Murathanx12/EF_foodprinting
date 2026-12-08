@@ -47,7 +47,7 @@ def artwork():
         for y in (.07*h,.93*h):
             els.append(f'<rect x="{x-side/2}" y="{y-side/2}" width="{side}" height="{side}" fill="#000"/>')
     els.extend([text(110,102,"FOODX ACADEMY",22,True,RUST),text(890,102,"ElevateFoods",23,True,INK,"end"),
-                text(110,183,"我嘅薑餅人",72,True),text(111,224,"用深色筆畫一個大薑餅人，記住將外圈連埋。",29),
+                text(110,183,"我嘅薑餅人",72,True),text(111,224,"用深色筆畫薑餅人嘅外形，將兩端連埋。",29),
                 text(110,280,"①  畫個薑餅人",34,True),text(590,279,"花名",23),
                 '<path d="M650 281H870" stroke="#8b9e92" stroke-width="1.5"/>',
                 f'<rect x="124" y="{.219*h}" width="752" height="{.477*h}" rx="15" fill="white" stroke="#8b9e92" stroke-width="2.4"/>',
@@ -55,7 +55,7 @@ def artwork():
     for cx, kind, name in zip((200,400,600,800),("solid","honey","wave","lines"),("實心","蜂巢","波浪","直線")):
         els.append(f'<circle cx="{cx}" cy="{.79*h}" r="{1000*4/210}" fill="white" stroke="#233f38" stroke-width="2.3"/>')
         els.extend([shape_icon(cx,1189,kind),text(cx,1261,name,30,True,INK,"middle")])
-    els.extend([text(500,1319,"揀實心，可以畫眼仔同笑臉。揀花紋，就留空入面啦！",23,False,INK,"middle"),"</svg>"])
+    els.extend([text(500,1319,"影低成張紙。揀實心，就可以喺螢幕上用白色糖霜畫笑臉。",23,False,INK,"middle"),"</svg>"])
     return "".join(els)
 
 
