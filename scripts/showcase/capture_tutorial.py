@@ -25,7 +25,6 @@ def worksheet(directory, poly):
     (directory / "outline.json").write_text(json.dumps(points))
     draw = ImageDraw.Draw(paper)
     draw.line([tuple(p) for p in points], fill="#352d27", width=9, joint="curve")
-    draw.ellipse((385,1102,415,1132),fill="#352d27")
     paper.save(directory / "Gingerbread.jpg", quality=96, subsampling=0)
     return directory / "Gingerbread.jpg"
 
@@ -36,7 +35,7 @@ def capture(browser, directory, url, lang):
     ctx = browser.new_context(viewport=VIEWPORT, device_scale_factor=4, locale="en-HK" if lang=="en" else "zh-HK")
     page = ctx.new_page()
     page.goto(url)
-    page.locator("#canvas .cookie-shadow").wait_for()
+    page.locator("#empty-tray").wait_for()
     page.locator("#language").select_option(lang)
     page.evaluate("document.fonts.ready")
     meta = {"points": {}, "sequences": {}, "actions": {}}
@@ -74,56 +73,31 @@ def capture(browser, directory, url, lang):
         page.mouse.up()
         meta["actions"][name]={**hit,"selector":selector}
         meta["points"][name]=point
-    def coords(points):
-        return page.locator("#canvas").evaluate("""(e,ps)=>ps.map(([x,y])=>{
-          const p=new DOMPoint(x,y).matrixTransform(e.getScreenCTM()); return [p.x,p.y]})""",points)
-    def record_point(name,selector):
-        meta["points"][name]=mid(selector)
-
     poly=page.evaluate("""async()=>{const m=await import('/workshop/model.js');return m.geometry(m.newDesign(),'man').poly}""")
     imagefile=worksheet(directory,poly)
-    assert page.locator("[data-fill=full]").get_attribute("aria-pressed")=="true"
-    assert page.locator("#canvas .cookie-shadow g[stroke-linecap=round]").count()==0
+    assert page.locator("#canvas .cookie-shadow").count()==0
     snap("welcome")
     with page.expect_file_chooser() as chooser:
         click("add","#upload-outline")
     chooser.value.set_files(str(imagefile))
-    page.wait_for_function("""document.querySelector('[data-fill=honey]').getAttribute('aria-pressed')==='true'""")
-    page.wait_for_function("!document.querySelector('#notice').textContent",timeout=12000)
-    snap("honey")
-    meta["points"]["cookie"]=mid("#canvas")
-    click("styles","#choose-template")
-    snap("styles")
-    click("blank","[data-preset=blank]")
-    assert page.locator("[data-fill=full]").get_attribute("aria-pressed")=="true"
-    assert page.locator("[data-preset=blank]").get_attribute("aria-pressed")=="true"
-    snap("reset")
-    scroll_to("scroll-fill","#fill-options",372)
-    click("full","[data-fill=full]")
-    snap("full")
-    click("draw","[data-tool=draw]")
-    snap("ready")
-    w=max(x for x,y in poly)
-    eye1,eye2=coords([[w*.425,15],[w*.575,15]])
-    smile=coords([[w*(.421+.158*i/40),22+5*(1-(2*i/40-1)**2)] for i in range(41)])
-    meta["points"].update({"eye1":eye1,"eye2":eye2,"smile":smile})
-    for n,p in enumerate((eye1,eye2),1):
-        click(f"eye{n}","#canvas",p)
-        snap(f"eye{n}")
-    # Sample the browser's actual SVG gesture as it is drawn. Each frame and
-    # its pointer position stay together when the video is projected.
-    page.mouse.move(*smile[0]); page.mouse.down()
-    for i,pt in enumerate(smile[1:],1):
-        page.mouse.move(*pt)
-        snap(f"smile-{i:02d}")
-    page.mouse.up()
-    snap("face")
-    canvas_view=page.locator("#canvas").get_attribute("viewBox")
-    meta["canvas_view"]=canvas_view
+    page.locator('#photo-status[data-state="success"]').wait_for()
+    page.locator("#canvas .cookie-shadow").wait_for()
+    assert page.locator("#fill-options [aria-pressed=true]").count()==0
+    assert page.locator("#submit-design").is_disabled()
+    snap("traced")
+    scroll_to("scroll-fill","#fill-options",345)
+    before=page.locator("#canvas").inner_html()
+    click("honey","[data-fill=honey]")
+    assert page.locator("[data-fill=honey]").get_attribute("aria-pressed")=="true"
+    assert page.locator("#canvas").inner_html()!=before
+    snap("pattern")
+    # Capture the same real cookie without the tray button for the product close-up.
+    page.screenshot(path=str(dest/"pattern-detail.jpg"),quality=91,type="jpeg",
+                    animations="disabled",caret="hide",style="#tray-actions{visibility:hidden}")
+    meta["points"]["cookie"]=mid("#canvas .cookie-shadow")
     scroll_to("scroll-upload","#submit-design",422)
     click("upload","#submit-design")
     snap("dialog")
-    click("name","#visitor-name")
     for i,letter in enumerate("Mia",1):
         page.locator("#visitor-name").press_sequentially(letter)
         snap(f"type{i}")
@@ -131,12 +105,11 @@ def capture(browser, directory, url, lang):
         click("send","#name-form button[type=submit]")
     assert posted.value.ok,posted.value.status
     saved=posted.value.request.post_data_json
-    strokes=saved["design"]["parts"]["man"]["strokes"]
-    assert saved["name"]=="Mia" and len(strokes)==3 and all(s["ink"]=="white" for s in strokes),len(strokes)
+    part=saved["design"]["parts"]["man"]
+    assert saved["name"]=="Mia" and part["cookieFill"]=="honey" and not part["strokes"]
     page.wait_for_function("document.querySelector('#upload-status').textContent.includes('Mia')")
-    record_point("success","#upload-status")
     snap("sent")
-    print(lang, "submitted",len(strokes),"white strokes",posted.value.status)
+    print(lang, "one photo traced, honeycomb selected, Mia submitted",posted.value.status)
     (dest/"screens.json").write_text(json.dumps(meta),encoding="utf-8")
     ctx.close()
 

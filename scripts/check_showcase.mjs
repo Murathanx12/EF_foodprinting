@@ -17,6 +17,7 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
   for(const pattern of ["full","honey","waves","stripes"]){
     design.parts.man.cookieFill=pattern;
     const settings=initialSettings(design),o=item(design,settings,"sample",[225,100],0,bed);
+    if(!design.parts.man.strokes.length)assert.equal(settings.icing,0,"Undecorated workshop cookies use dough only");
     const code=completeCode([o],bed,offsets);
     assert.equal(o.job.bases.length,3);assert.equal((code.match(/^G28$/gm)||[]).length,1);
     assert(!/^G4\b|^M(?:190|109|0|1)\b/m.test(code));assert(!/F180\b/.test(code));

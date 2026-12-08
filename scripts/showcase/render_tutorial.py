@@ -17,21 +17,16 @@ MAT=(18,218,684,1040)
 PAPER="#fcf8ef"
 BAR="#582338"
 SCENES=[
- ("welcome",3,"一齊整個薑餅人！","Let's make a gingerbread person!"),
- ("paper",7,"喺紙上畫個大薑餅人，將外圈連埋。","Draw one big gingerbread outline on paper."),
- ("mark",5,"填黑蜂巢個圓圈，再影低成張紙。","Colour in Honeycomb. Take a photo of the whole sheet."),
+ ("welcome",4,"一齊設計薑餅人！由呢個空盤開始。","Start with an empty tray. Let's make a gingerbread person!"),
  ("add",4,"撳「加相片」。","Tap Add photo."),
- ("picker",4,"喺相簿揀呢張畫紙相。","In your photos, choose this worksheet."),
- ("honey",5,"睇！入面有蜂巢喇。","There's your honeycomb cookie!"),
- ("styles",3,"再整個笑面薑餅人。撳「揀款式」。","Let's make a smiley one. Tap Pick a style."),
- ("blank",3,"揀「空白曲奇」，由頭開始。","Choose Blank cookie to start fresh."),
- ("full",4,"空白曲奇已經揀咗「實心」。","Your blank cookie starts with Full selected."),
- ("draw",3,"白色糖霜畫筆準備好喇。","The white icing pen is ready."),
- ("eyes",6,"輕輕撳兩下，加兩隻眼仔。","Tap twice to add two icing eyes."),
- ("smile",5,"用手指畫個笑口！","Draw a big smile!"),
- ("upload",4,"整好喇！撳「上載設計」。","Tap Upload design."),
- ("name",5,"打個花名，例如 Mia，再撳送出。","Type a nickname, like Mia. Tap Send."),
- ("sent",3,"送到喇，Mia！等老師幫你打印。","All done, Mia! Your teacher can print it.")
+ ("paper",12,"喺畫紙上畫個薑餅人，將外圈連埋。","On paper, draw one big gingerbread person. Join the ends."),
+ ("picker",5,"影低成張畫紙，揀呢張相。","Take a photo of the whole sheet. Choose that photo."),
+ ("traced",6,"相片加好喇！睇吓你畫嘅外形。","Photo added! Look at the outline you drew."),
+ ("honey",7,"撳「蜂巢」，幫薑餅人加花紋。","Tap Honeycomb to give your cookie a pattern."),
+ ("result",7,"睇！你嘅薑餅人有蜂巢花紋喇。","Look at the honeycomb inside your gingerbread person!"),
+ ("upload",5,"撳「上載設計」。","Tap Upload design."),
+ ("name",6,"打個花名，例如 Mia，再撳送出。","Type a nickname, like Mia, then send your design."),
+ ("sent",4,"送到喇，Mia！","Your design is in, Mia!")
 ]
 
 
@@ -67,8 +62,7 @@ def font(size,bold=False):
 def header(i,caption,lang):
     im=Image.new("RGB",(720,204),BAR);d=ImageDraw.Draw(im)
     logo=brand_logo()
-    d.rounded_rectangle((30,14,42+logo.width,26+logo.height),radius=6,fill=PAPER)
-    im.paste(logo,(36,20),logo)
+    im.paste(logo,(31,24),logo)
     d.text((60+logo.width,16),("薑餅工作室" if lang=="yue" else "Gingerbread Studio"),font=font(22,True),fill="#f4d6b1")
     d.text((686,17),f"{i+1} / {len(SCENES)}",anchor="ra",font=font(21),fill="#f4d6b1")
     parts=list(caption) if lang=="yue" else caption.split(" ")
@@ -93,7 +87,7 @@ def header(i,caption,lang):
 
 @lru_cache(maxsize=1)
 def brand_logo():
-    logo=Image.open(ROOT/"public/workshop/brand/elevatefoods.png").convert("RGBA")
+    logo=Image.open(ROOT/"public/workshop/brand/elevatefoods-white.png").convert("RGBA")
     logo=logo.crop(logo.getchannel("A").getbbox())
     logo.thumbnail((136,25),Image.Resampling.LANCZOS)
     return logo
@@ -116,12 +110,9 @@ def render(directory,ffmpeg,lang,out):
     dest=directory/lang
     info=json.loads((dest/"screens.json").read_text());points=info["points"];sequences=info["sequences"]
     outline=Travel(json.loads((directory/"outline.json").read_text()))
-    spiral=Travel([(400+(14.5*i/140)*math.cos(i*.20),1117+(14.5*i/140)*math.sin(i*.20)) for i in range(141)])
     sheet=Image.open(directory/"sheet.png").convert("RGB").resize((666,942),Image.Resampling.LANCZOS)
     selected=Image.open(directory/"Gingerbread.jpg").convert("RGB").resize((666,942),Image.Resampling.LANCZOS)
     full=(0,0,400,640)
-    eye=points["eye1"]
-    facebox=(eye[0]-36,eye[1]-27,eye[0]+49,eye[1]+109)
     @lru_cache(maxsize=4)
     def src(key):
         with Image.open(dest/(key+".jpg")) as im:return im.convert("RGB")
@@ -131,10 +122,6 @@ def render(directory,ffmpeg,lang,out):
     def still(key):return cam(src(key),full)
     def screenpoint(p,box):
         return (MAT[0]+(p[0]-box[0])*MAT[2]/(box[2]-box[0]),MAT[1]+(p[1]-box[1])*MAT[3]/(box[3]-box[1]))
-    def zoom(q):
-        # Move the image centre and change scale continuously. Bounds at each
-        # endpoint are exact, keeping the recorded taps registered with the eyes.
-        return lerp(full,facebox,ease(q))
     out.mkdir(parents=True,exist_ok=True)
     stem="studio.yue" if lang=="yue" else "studio"
     scratch=dest/(stem+".mp4")
@@ -162,7 +149,7 @@ def render(directory,ffmpeg,lang,out):
             pulse=0
             highlight=None
 
-            def press(name, press_at, release_at, after, *, point_only=False):
+            def press(name, press_at, release_at, after):
                 """Use the three recorded UI states in their actual event order."""
                 nonlocal key,cursor,pulse,highlight
                 action=actions[name]
@@ -178,9 +165,8 @@ def render(directory,ffmpeg,lang,out):
                 progress=ease((f-(down-26))/16)
                 # Only approach this control once the camera and page have settled.
                 cursor=lerp((target[0]+15,target[1]+20),target,progress)
-                if not point_only:
-                    rect=action["rect"]
-                    highlight=(*screenpoint(rect[:2],box),*screenpoint(rect[2:],box))
+                rect=action["rect"]
+                highlight=(*screenpoint(rect[:2],box),*screenpoint(rect[2:],box))
                 if f>=down:
                     pulse=.05+.92*(f-down)/max(1,up-down-1)
                 if f==down:
@@ -189,92 +175,54 @@ def render(directory,ffmpeg,lang,out):
 
             if stage=="welcome":
                 key="welcome"
-            elif stage in ("paper","mark"):
-                frame.paste(sheet,(27,236))
-                if stage=="paper":
-                    if t>=.60:
-                        seq=outline.prefix(ease((t-.60)/5.80))
-                        line=[project_sheet(p) for p in seq]
-                        d.line(line,fill="#352d27",width=6,joint="curve")
-                        if t<6.40:cursor=line[-1]
-                else:
-                    d.line([project_sheet(p) for p in outline.points],fill="#352d27",width=6,joint="curve")
-                    if t>=.55:
-                        seq=spiral.prefix(ease((t-.55)/2.70))
-                        line=[project_sheet(p) for p in seq]
-                        d.line(line,fill="#352d27",width=3,joint="curve")
-                        if t<3.25:cursor=line[-1]
-                    if t>=3.25:
-                        q=project_sheet((400,1117))
-                        d.ellipse((q[0]-10,q[1]-10,q[0]+10,q[1]+10),fill="#352d27")
             elif stage=="add":
-                press("add",3.68,4.00,None)
+                press("add",3.68,4,None)
+            elif stage=="paper":
+                frame.paste(sheet,(27,236))
+                if t>=.8:
+                    seq=outline.prefix(ease((t-.8)/9.1))
+                    line=[project_sheet(p) for p in seq]
+                    d.line(line,fill="#352d27",width=6,joint="curve")
+                    if t<9.9:cursor=line[-1]
             elif stage=="picker":
-                # The system chooser differs between devices. Show the exact
-                # selected photograph without simulating a tap on its contents.
+                # Show the exact file selected by the browser. Mobile devices
+                # provide their own photo picker, so no synthetic buttons appear.
                 frame.paste(selected,(27,236))
                 d.rounded_rectangle((28,1190,692,1240),radius=16,fill="#eee9df")
                 d.text((53,1200),"Gingerbread.jpg",font=font(22,True),fill="#523744")
+            elif stage=="traced":
+                key="traced"
             elif stage=="honey":
-                key="honey"
-                p=points["cookie"]
-                detail=(p[0]-100,p[1]-80,p[0]+100,p[1]+240)
-                z=ease(t/1.05) if t<1.05 else (1-ease((t-3.75)/1.2) if t>3.75 else 1)
-                box=lerp(full,detail,z)
-            elif stage=="styles":
-                press("styles",1.70,2.00,"styles")
-            elif stage=="blank":
-                press("blank",1.45,1.75,"reset")
-            elif stage=="full":
                 seq=sequences["scroll-fill"]
-                key=seq[f] if f<len(seq) else "full"
-                if f>=len(seq)+5:
-                    rect=actions["full"]["rect"]
-                    highlight=(*screenpoint(rect[:2],box),*screenpoint(rect[2:],box))
-            elif stage=="draw":
-                key="ready"
-                rect=actions["draw"]["rect"]
-                highlight=(*screenpoint(rect[:2],box),*screenpoint(rect[2:],box))
-            elif stage=="eyes":
-                box=zoom(t/1.1)
-                if f<round(3.1*FPS):
-                    press("eye1",2.12,2.40,"eye1",point_only=True)
-                else:
-                    press("eye2",4.44,4.72,"eye2",point_only=True)
-            elif stage=="smile":
-                box=facebox
-                key="eye2"
-                # Draw the actual SVG gesture recorded once per pointer event.
-                # Real browser path caps stay round throughout the moving stroke.
-                if 18<=f<35:
-                    target=screenpoint(points["smile"][0],box)
-                    cursor=lerp((target[0]-14,target[1]+18),target,ease((f-18)/15))
-                elif 35<=f<75:
-                    sample=f-34
-                    key=f"smile-{sample:02d}"
-                    cursor=screenpoint(points["smile"][sample],box)
-                elif f>=75:
-                    key="face"
+                if f<len(seq):key=seq[f]
+                else:press("honey",4.10,4.40,"pattern")
+            elif stage=="result":
+                key="pattern"
+                cx,cy=points["cookie"]
+                # Keep the entire traced shape on screen during the close-up.
+                x=min(274,max(0,cx-63))
+                y=min(438.4,max(0,cy-100.8))
+                crop=(x,y,x+126,y+201.6)
+                amount=min(ease(t/1.3),ease((seconds-t)/1.3))
+                box=lerp(full,crop,amount)
             elif stage=="upload":
                 seq=sequences["scroll-upload"]
-                if f<30:
-                    key="face"
-                    box=zoom(1-t)
-                elif f<30+len(seq):
-                    key=seq[f-30]
-                else:
-                    press("upload",3.68,4.00,None)
+                if f<len(seq):key=seq[f]
+                else:press("upload",4.68,5,None)
             elif stage=="name":
-                if t<.85:key="dialog"
-                elif t<1.20:key="type1"
-                elif t<1.55:key="type2"
-                elif t<2.20:key="type3"
-                else:press("send",4.68,5.00,None)
+                if t<1:key="dialog"
+                elif t<1.48:key="type1"
+                elif t<1.96:key="type2"
+                elif t<3:key="type3"
+                else:press("send",5.68,6,None)
             elif stage=="sent":
                 key="sent"
 
             if key is not None:
                 bitmap=still(key) if box==full else cam(src(key),box)
+                if stage=="result" and amount>.25:
+                    clean=cam(src("pattern-detail"),box)
+                    bitmap=Image.blend(bitmap,clean,ease((amount-.25)/.5))
                 frame.paste(bitmap,(MAT[0],MAT[1]))
             if highlight:
                 x0,y0,x1,y1=highlight

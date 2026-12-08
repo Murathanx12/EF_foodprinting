@@ -5,33 +5,21 @@
 <title>薑餅工作室 | ElevateFoods</title><link rel="icon" href="/workshop/brand/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="workshop/site.css">
 <link rel="stylesheet" href="/workshop/brand.css"></head><body>
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<symbol id="i-man" viewBox="0 0 24 24"><path d="M9.6 8a3.8 3.8 0 1 1 4.8 0l4.1-1.1c3.4-.9 4.3 2.9 1.8 4.3l-4.2 2.5 2.2 5.1c1.3 3.1-2.4 4.5-3.9 2l-2.4-3.6-2.4 3.6c-1.6 2.5-5.2 1.1-3.9-2l2.2-5.1-4.2-2.5c-2.5-1.4-1.6-5.2 1.8-4.3z"/></symbol>
-<symbol id="i-house" viewBox="0 0 24 24"><path d="m2 11 10-8 10 8M5 10v11h14V10M10 21v-6h4v6"/></symbol>
-<symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 1.3-5.8L16.8 2.8a1.8 1.8 0 0 1 2.5 0l1.9 1.9a1.8 1.8 0 0 1 0 2.5L9.8 18.7zM14.7 5l4.3 4.3"/></symbol>
-<symbol id="i-stamp" viewBox="0 0 24 24"><path d="M5 17h14l1 4H4zM6 17v-3c0-1.4 1.4-2 3.2-2.5L10 9c-3-4.1-.9-7 2-7s5 2.9 2 7l.8 2.5c1.8.5 3.2 1.1 3.2 2.5v3"/></symbol>
 <symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7h4l1.5-3h7L17 7h4v13H3z"/><circle cx="12" cy="13" r="3.4"/></symbol>
-<symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 10h9a6 6 0 0 1 0 12M4 10l5-5M4 10l5 5" transform="translate(0 -2)"/></symbol>
-<symbol id="i-redo" viewBox="0 0 24 24"><use href="#i-undo" transform="translate(24 0) scale(-1 1)"/></symbol>
-<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol>
-<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
-<symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm-9 5 9 5 9-5m-9 5v10"/></symbol>
-<symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
-<symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.1 7.9L22 12l-7.9 2.1L12 22l-2.1-7.9L2 12l7.9-2.1z"/></symbol>
 </svg>
 <header><div class="bar"><a class="brand" href="./"><img class="company-wordmark" src="/workshop/brand/elevatefoods-white.png" width="468" height="50" alt="ElevateFoods"></a><a class="header-btn" id="studio-guide" href="/help/?lang=yue">How to use the studio</a></div></header>
-<main><div class="intro"><div><h1>Gingerbread Studio</h1><p>Add a photo of your outline or pick a style.</p></div><a class="worksheet-link" href="/downloads/worksheet.pdf" target="_blank" rel="noopener">Print the drawing sheet ↗</a></div>
+<main><div class="intro"><div><h1>Gingerbread Studio</h1><p>Turn your drawing into a cookie.</p></div><a class="worksheet-link" href="/downloads/worksheet.pdf" target="_blank" rel="noopener">Print the drawing sheet ↗</a></div>
 <div class="workspace"><section class="mat-column" aria-label="Design preview"><div class="mat" id="mat">
-<div class="mat-top"><span id="mat-label">Cookie canvas</span><div class="history"><button id="undo" aria-label="Undo" title="Undo"><svg><use href="#i-undo"/></svg></button><button id="redo" aria-label="Redo" title="Redo"><svg><use href="#i-redo"/></svg></button></div></div>
-<svg id="canvas" class="canvas" role="img" aria-label="Editable gingerbread design"></svg><div class="mat-bottom"><button id="picture-shortcut"><svg><use href="#i-photo"/></svg>Add your picture</button><span id="mat-size"></span></div></div><div class="caption"><svg><use href="#i-pencil"/></svg><span id="hint"></span></div></section>
-<section class="controls" aria-label="Design tools"><section id="create-step" class="step"><div class="control-head"><span class="step-number">1</span><h2>Choose your cookie</h2></div>
-<div class="tools" id="shape-tools"><button id="upload-outline"><svg><use href="#i-photo"/></svg>Add photo</button><button id="choose-template" aria-controls="presets" aria-expanded="false"><svg><use href="#i-man"/></svg>Pick a style</button><button id="draw-outline"><svg><use href="#i-pencil"/></svg>Draw shape</button></div>
-<div id="presets" class="presets" hidden></div><div id="drawing-actions" hidden><p>Draw on the mat. We join the ends for you.</p><button id="finish-outline" class="secondary">Use this shape</button> <button id="cancel-outline" class="text-btn">Cancel</button></div></section>
-<section id="design-controls" class="step"><div class="control-head"><span class="step-number">2</span><h2>Decorate your cookie</h2></div><p>Pick a filling.</p><div class="fill-options" id="fill-options"></div>
-<div id="icing-controls"><p>Tap for eyes, then draw a smile with white icing.</p><div class="tools" id="tools"><button data-tool="draw"><svg><use href="#i-pencil"/></svg>Draw</button><button data-tool="stamp"><svg><use href="#i-stamp"/></svg>Stamp</button></div>
-<div id="stamps-row" hidden><p class="field-title">Choose a stamp</p><div id="stamps" class="stamp-list"></div></div></div></section>
-<section class="step upload-step"><div class="control-head"><span class="step-number">3</span><h2>Upload your design</h2></div><button id="submit-design" class="primary"><svg><use href="#i-down" transform="rotate(180 12 12)"/></svg>Upload design</button><p id="upload-status" role="status" aria-live="polite"></p></section></section></div>
+<div class="mat-top"><span>Cookie tray</span></div>
+<svg id="canvas" class="canvas" role="img" aria-label="Design preview" hidden></svg>
+<div id="tray-actions"><h2 id="empty-tray">Create a design</h2><button id="upload-outline" class="primary"><svg><use href="#i-photo"/></svg><span id="photo-label">Add photo</span></button></div>
+<div class="mat-bottom"><span id="mat-size"></span></div></div><p id="photo-status" role="status" aria-live="polite"></p></section>
+<section class="controls" aria-label="Design tools"><section id="create-step" class="step"><div class="control-head"><span class="step-number">1</span><h2>Add your drawing</h2></div><p>Take a photo of your paper drawing or the whole worksheet.</p>
+<button id="choose-template" class="text-btn" aria-controls="presets" aria-expanded="false">Pick a style</button><div id="presets" class="presets" hidden></div></section>
+<section id="design-controls" class="step" hidden><div class="control-head"><span class="step-number">2</span><h2>Choose a filling</h2></div><div class="fill-options" id="fill-options"></div></section>
+<section id="submit-step" class="step upload-step" hidden><div class="control-head"><span class="step-number">3</span><h2>Send your cookie</h2></div><button id="submit-design" class="primary" disabled>Upload design</button><p id="upload-status" role="status" aria-live="polite"></p></section></section></div>
 <footer><div><strong>ElevateFoods Technology Limited</strong><p>Food printing workshop</p></div><div class="event-logos"><img src="/workshop/brand/foodx-academy.png" alt="FoodX Academy" width="489" height="41"><img src="/workshop/brand/swallowing-day.png" alt="World Swallowing Day · 世界吞嚥障礙日 · 12.12" width="415" height="287"></div><a href="operator.html">Bench tools ↗</a></footer></main>
 <label class="language-picker"><span aria-hidden="true">◎</span><select id="language" aria-label="Language"><option value="yue">廣東話</option><option value="en">English</option><option value="zh">普通话</option></select></label>
-<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden><p id="notice" role="status" aria-live="polite"></p>
+<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
 <dialog id="name-dialog" aria-labelledby="name-title"><form id="name-form"><div class="dialog-title"><h2 id="name-title">What is your nickname?</h2><button type="button" id="cancel-name" aria-label="Close">×</button></div><p>Your nickname and cookie appear on the event print bench.</p><label for="visitor-name">Nickname</label><input id="visitor-name" required maxlength="32" autocomplete="off" dir="auto"><button class="primary" type="submit">Send my cookie</button></form></dialog>
 <script src="vendor/clipper.js"></script><script src="paths.js"></script><script type="module" src="workshop/app.js"></script></body></html>

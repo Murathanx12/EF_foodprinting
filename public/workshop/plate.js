@@ -22,8 +22,14 @@ export function readBed(ini) {
 
 export function initialSettings(design, id = "man") {
   if(isCad(design))return cadSettings(design);
+  let icing = 1;
+  const cookie = design.parts.man;
+  if (id === "man" && cookie.cookieFill) {
+    const hasDecoration = cookie.strokes.length > 0 || cookie.pattern !== "plain";
+    icing = cookie.cookieFill === "full" && hasDecoration ? 3 : 0;
+  }
   return {id, height:null, base:id === "man" ? design.manLayers : id === "tree" ? 1 : design.houseLayers,
-    icing:id==="man" && design.parts.man.cookieFill ? (design.parts.man.cookieFill==="full" ? 3 : 0) : 1, tools:{...design.tools}};
+    icing, tools:{...design.tools}};
 }
 
 export function printJob(design, settings, bed) {
