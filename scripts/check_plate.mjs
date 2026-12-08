@@ -156,6 +156,16 @@ assert(new TextDecoder().decode(mixedZip).includes("icing/red-T1.stl"));
 assert(new TextDecoder().decode(mixedZip).includes("icing/red-T3.stl"));
 console.log("Mixed plate checks passed for rotated physical XY, per-object STL heights, ascending Z/material/tool groups, closure, placement and v1/v2 files.");
 
+for(const size of ["family","display"]){
+  const path=new URL("../public/downloads/showcase-houses/"+size+".plate.json",import.meta.url);
+  const plate=JSON.parse(readFileSync(path,"utf8"));
+  const house=readPlate(plate,bed);
+  assert.equal(house.length,6,"A house tray loads six panels for one kit");
+  assert.equal(new Set(plate.objects.map(o=>o.design)).size,6,"Include each wall and roof panel once");
+  assert(house.every(o=>o.settings.tools.dough===1),"House panels print with dough in T1");
+  assert.equal(objectError(house,bed),"","All six panels fit the tray");
+}
+
 const {kit:singlePieceKit}=await import("../public/workshop/files.js");
 for(const height of [100,43]){
  const design=newDesign(),settings={...initialSettings(design,"tree"),height};

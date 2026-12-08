@@ -1,4 +1,4 @@
-"""Build the six-panel cream-assembled display and five-kit family trays.
+"""Build one six-panel cream-assembled house per display or family tray.
 
 Python dependencies: numpy, shapely (2.x), trimesh, manifold3d (3.x).
 The PrusaSlicer 2.9.4 CLI and the operator's compact 3MF supply the machine dialect.
@@ -38,10 +38,11 @@ class House:
     wall: float
     rise: float
     lip: float
-    count: int
+    detailed: bool
 
 
-SIZES = {"display": House(120, 108, 57, 35, 5, 1), "family": House(42, 40, 26, 13, 2.5, 5)}
+SIZES = {"display": House(120, 108, 57, 35, 5, detailed=True),
+         "family": House(42, 40, 26, 13, 2.5, detailed=False)}
 
 
 def rounded_rect(x1, y1, x2, y2, radius=1.5):
@@ -59,7 +60,7 @@ def stroke(coords, width):
 
 def panels(house):
     w, d, wall, rise, lip = house.width, house.depth, house.wall, house.rise, house.lip
-    large = house.count == 1
+    large = house.detailed
     slope = math.hypot(w/2, rise)
     result = []
     for i in range(6):
@@ -174,34 +175,18 @@ def assemble(house, meshes):
     return scene
 
 
-def layout(house, parts):
+def layout(parts):
     gap = 7
-    if house.count == 1:
-        widths = [parts[i][2] for i in [0,2,4]]
-        start = (80+450-sum(widths)-2*gap)/2
-        rows = []
-        for i in [0,2,4]:
-            w, h = parts[i][2:]
-            y = (200-2*h-gap)/2
-            rows.extend([(i,0,start,y), (i+1,0,start,y+h+gap)])
-            start += w+gap
-    else:
-        pairs = sorted([(i,kit) for kit in range(house.count) for i in range(6)],
-                       key=lambda pair: -parts[pair[0]][3])
-        rows = []
-        x, y, shelf = 0, 0, 0
-        for i, kit in pairs:
-            w, h = parts[i][2:]
-            if x+w > 353:
-                x, y, shelf = 0, y + shelf + gap, 0
-            rows.append((i,kit,x,y))
-            x += w+gap
-            shelf = max(h, shelf)
-        min_x = min(r[2] for r in rows)
-        max_x = max(r[2]+parts[r[0]][2] for r in rows)
-        max_y = max(r[3]+parts[r[0]][3] for r in rows)
-        rows = [(i,k,x+(530-min_x-max_x)/2,y+(200-max_y)/2) for i,k,x,y in rows]
-    assert len(rows) == 6*house.count
+    widths = [parts[i][2] for i in (0,2,4)]
+    # T1's 80 mm offset leaves machine X80–450 reachable in plate coordinates.
+    start = (80+450-sum(widths)-2*gap)/2
+    rows = []
+    for i in (0,2,4):
+        w, h = parts[i][2:]
+        y = (200-2*h-gap)/2
+        rows.extend([(i,0,start,y), (i+1,0,start,y+h+gap)])
+        start += w+gap
+    assert sorted(i for i,_,_,_ in rows)==list(range(6))
     polygons = [shapely.affinity.translate(parts[i][0],xoff=x,yoff=y) for i,k,x,y in rows]
     for j, poly in enumerate(polygons):
         assert box(83,3,447,197).covers(poly), poly.bounds
@@ -320,19 +305,27 @@ def main():
     parser.add_argument("--slicer", required=True)
     parser.add_argument("--template", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=WEB)
+    parser.add_argument("--house", choices=SIZES, help="Build only this house size.")
     args=parser.parse_args()
     args.output.mkdir(exist_ok=True,parents=True)
     with TemporaryDirectory(prefix="elevate-showcase-house-") as scratch:
-        for name,house in SIZES.items():
+        for name in ([args.house] if args.house else SIZES):
+            house = SIZES[name]
             parts=panels(house)
             meshes=[panel_mesh(f,r) for f,r,w,h in parts]
-            rows=layout(house,parts)
+            rows=layout(parts)
             plate=plate_json(parts,meshes,rows)
             (args.output/f"{name}.plate.json").write_text(json.dumps(plate,ensure_ascii=False,separators=(",",":")),encoding="utf8")
             scene=assemble(house,meshes)
             scene.export(args.output/f"{name}.glb")
             prj=args.output/f"{name}.3mf"
             slicer_project(prj,args.template,meshes,rows)
+            flat=[]
+            for index,_,x,y in rows:
+                panel=meshes[index].copy()
+                panel.vertices=np.round(panel.vertices+[x,y,0],5)
+                flat.append(panel)
+            trimesh.util.concatenate(flat).export(args.output/f"{name}.stl")
             gcode=args.output/f"{name}-T1.gcode"
             subprocess.run([args.slicer,"--datadir",scratch,"--dont-arrange","--export-gcode",
                             "--output",str(gcode),str(prj)],check=True)
