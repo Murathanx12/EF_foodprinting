@@ -1,0 +1,26 @@
+/* Canva-supplied identity artwork is designed for a white background. */
+header img.company-wordmark {
+  box-sizing: content-box;
+  display: block;
+  width: clamp(118px, 14vw, 157px);
+  height: auto;
+  padding: 9px 12px;
+  border-radius: 5px;
+  background: #fff;
+}
+footer .event-logos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: #fff;
+  padding: 8px 14px;
+  border-radius: 5px;
+}
+footer .event-logos img { display: block; height: auto; }
+footer .event-logos img:first-child { width: 116px; }
+footer .event-logos img:last-child { width: 80px; }
+@media (max-width: 650px) {
+  footer:has(.event-logos) { flex-wrap: wrap; gap: 14px; }
+  footer .event-logos { order: 1; flex-basis: 100%; }
+}

@@ -1,5 +1,6 @@
 """Build the A4 workshop sheet and optional marked examples for the video and camera tests."""
 import argparse
+import base64
 import math
 from pathlib import Path
 
@@ -46,7 +47,11 @@ def artwork():
     for x in (70,930):
         for y in (.07*h,.93*h):
             els.append(f'<rect x="{x-side/2}" y="{y-side/2}" width="{side}" height="{side}" fill="#000"/>')
-    els.extend([text(110,102,"FOODX ACADEMY",22,True,RUST),text(890,102,"ElevateFoods",23,True,INK,"end"),
+    for name,x,y,width,height in [("foodx-academy",110,81,222,26),("elevatefoods",415,81,210,26),("swallowing-day",766,47,112,78)]:
+        source=ROOT/"public/workshop/brand"/f"{name}.png"
+        data=base64.b64encode(source.read_bytes()).decode("ascii")
+        els.append(f'<image x="{x}" y="{y}" width="{width}" height="{height}" href="data:image/png;base64,{data}"/>')
+    els.extend([
                 text(110,183,"我嘅薑餅人",72,True),text(111,224,"用深色筆畫薑餅人嘅外形，將兩端連埋。",29),
                 text(110,280,"①  畫個薑餅人",34,True),text(590,279,"花名",23),
                 '<path d="M650 281H870" stroke="#8b9e92" stroke-width="1.5"/>',

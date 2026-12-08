@@ -39,7 +39,7 @@ def capture(browser, directory, url, lang):
     page.locator("#canvas .cookie-shadow").wait_for()
     page.locator("#language").select_option(lang)
     page.evaluate("document.fonts.ready")
-    meta = {"points": {}, "sequences": {}}
+    meta = {"points": {}, "sequences": {}, "actions": {}}
     def mid(selector):
         box = page.locator(selector).bounding_box()
         assert box,selector
@@ -58,10 +58,22 @@ def capture(browser, directory, url, lang):
             page.evaluate("y=>window.scrollTo({top:y,behavior:'instant'})",y+(target-y)*(t*t*(3-2*t)))
             seq.append(snap(f"{name}-{i:02d}"))
         meta["sequences"][name] = seq
-    def click(selector):
-        x,y=mid(selector)
-        assert 0<=x<400 and 0<=y<640,(selector,x,y)
-        page.mouse.click(x,y)
+    def click(name, selector, position=None):
+        target=page.locator(selector)
+        point=position or mid(selector)
+        hit=target.evaluate("""(el,[x,y])=>{
+          const r=el.getBoundingClientRect(), hit=document.elementFromPoint(x,y);
+          return {matches:el.contains(hit), rect:[r.x,r.y,r.right,r.bottom],
+            point:[x,y], label:el.innerText||el.getAttribute('aria-label')||el.id}
+        }""",point)
+        assert hit["matches"],(name,selector,hit)
+        page.mouse.move(*point)
+        snap(name+"-before")
+        page.mouse.down()
+        snap(name+"-down")
+        page.mouse.up()
+        meta["actions"][name]={**hit,"selector":selector}
+        meta["points"][name]=point
     def coords(points):
         return page.locator("#canvas").evaluate("""(e,ps)=>ps.map(([x,y])=>{
           const p=new DOMPoint(x,y).matrixTransform(e.getScreenCTM()); return [p.x,p.y]})""",points)
@@ -73,57 +85,50 @@ def capture(browser, directory, url, lang):
     assert page.locator("[data-fill=full]").get_attribute("aria-pressed")=="true"
     assert page.locator("#canvas .cookie-shadow g[stroke-linecap=round]").count()==0
     snap("welcome")
-    record_point("add","#upload-outline")
     with page.expect_file_chooser() as chooser:
-        click("#upload-outline")
+        click("add","#upload-outline")
     chooser.value.set_files(str(imagefile))
     page.wait_for_function("""document.querySelector('[data-fill=honey]').getAttribute('aria-pressed')==='true'""")
     page.wait_for_function("!document.querySelector('#notice').textContent",timeout=12000)
     snap("honey")
     meta["points"]["cookie"]=mid("#canvas")
-    record_point("styles","#choose-template")
-    click("#choose-template")
+    click("styles","#choose-template")
     snap("styles")
-    record_point("blank","[data-preset=blank]")
-    click("[data-preset=blank]")
+    click("blank","[data-preset=blank]")
     assert page.locator("[data-fill=full]").get_attribute("aria-pressed")=="true"
     assert page.locator("[data-preset=blank]").get_attribute("aria-pressed")=="true"
     snap("reset")
     scroll_to("scroll-fill","#fill-options",372)
-    record_point("full","[data-fill=full]")
-    click("[data-fill=full]")
+    click("full","[data-fill=full]")
     snap("full")
-    record_point("draw","[data-tool=draw]")
-    click("[data-tool=draw]")
+    click("draw","[data-tool=draw]")
     snap("ready")
     w=max(x for x,y in poly)
     eye1,eye2=coords([[w*.425,15],[w*.575,15]])
     smile=coords([[w*(.421+.158*i/40),22+5*(1-(2*i/40-1)**2)] for i in range(41)])
     meta["points"].update({"eye1":eye1,"eye2":eye2,"smile":smile})
     for n,p in enumerate((eye1,eye2),1):
-        page.mouse.click(*p)
+        click(f"eye{n}","#canvas",p)
         snap(f"eye{n}")
-    # Record actual pointer events. The renderer interpolates the traced curve
-    # by arc length and switches to the actual final SVG on pointer release.
+    # Sample the browser's actual SVG gesture as it is drawn. Each frame and
+    # its pointer position stay together when the video is projected.
     page.mouse.move(*smile[0]); page.mouse.down()
-    for pt in smile[1:]:
+    for i,pt in enumerate(smile[1:],1):
         page.mouse.move(*pt)
+        snap(f"smile-{i:02d}")
     page.mouse.up()
     snap("face")
     canvas_view=page.locator("#canvas").get_attribute("viewBox")
     meta["canvas_view"]=canvas_view
     scroll_to("scroll-upload","#submit-design",422)
-    record_point("upload","#submit-design")
-    snap("upload")
-    click("#submit-design")
-    record_point("name","#visitor-name")
+    click("upload","#submit-design")
     snap("dialog")
+    click("name","#visitor-name")
     for i,letter in enumerate("Mia",1):
         page.locator("#visitor-name").press_sequentially(letter)
         snap(f"type{i}")
-    record_point("send","#name-form button[type=submit]")
     with page.expect_response(lambda r:"/api/designs" in r.url and r.request.method=="POST") as posted:
-        click("#name-form button[type=submit]")
+        click("send","#name-form button[type=submit]")
     assert posted.value.ok,posted.value.status
     saved=posted.value.request.post_data_json
     strokes=saved["design"]["parts"]["man"]["strokes"]

@@ -16,8 +16,18 @@ def font(name,size):
     return ImageFont.truetype("C:/Windows/Fonts/"+name,px(size))
 def text(x,y,value,face,size,color):
     draw.text((px(x),px(y)),value,fill=color,font=font(face,size),anchor="lt")
-dark="#213F34";green="#315746";muted="#526158";red="#A4382D"
-text(72,28,"ElevateFoods", "georgiab.ttf",34,red)
+dark="#213F34";green="#315746";muted="#526158"
+brands=Path(__file__).resolve().parents[3]/"public"/"workshop"/"brand"
+def put_logo(filename,x,y,max_width,max_height,align_right=False):
+    with Image.open(brands/filename) as original:
+        art=original.convert("RGBA")
+    art.thumbnail((px(max_width),px(max_height)),Image.Resampling.LANCZOS)
+    left=px(x)-art.width if align_right else px(x)
+    canvas.paste(art,(left,px(y)),art)
+
+put_logo("elevatefoods.png",72,16,270,50)
+put_logo("swallowing-day.png",W-420,16,220,139,align_right=True)
+put_logo("foodx-academy.png",W-72,35,290,55,align_right=True)
 text(68,77,"薑餅打印工作坊", "msjhbd.ttc",70,dark)
 right=draw.textlength("實物比例模擬圖",font=font("msjh.ttc",33))/scale
 text(W-72-right,102,"實物比例模擬圖","msjh.ttc",33,muted)
