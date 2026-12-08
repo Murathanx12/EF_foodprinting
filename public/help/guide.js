@@ -18,11 +18,11 @@ const text = {
   },
   en: {
     title: "Make a gingerbread friend", back: "Back to the studio ↗", heading: "Follow along",
-    summary: "Start with an empty tray. Add a photo of your paper drawing, choose Honeycomb for your cookie, then send your design with your nickname.",
+    summary: "Draw your gingerbread person and colour in the Honeycomb circle on paper. Add a photo to see the pattern, then send your design with your nickname.",
     audio: "English subtitles are built into the video. You can watch with the sound off.",
     worksheet: "Open the A4 worksheet ↗", download: "Download the tutorial ↓",
-    chapters: ["Tap Add photo", "Draw on the worksheet", "Choose your photo and see the outline",
-               "Choose Honeycomb", "Upload your design", "Add your nickname and send"],
+    chapters: ["Tap Add photo", "Draw on the worksheet", "Colour in the Honeycomb circle",
+               "Choose your worksheet photo", "See your honeycomb cookie", "Upload your design", "Add your nickname and send"],
     stem: "studio", label: "English", name: "English", description: "Gingerbread Studio English tutorial"
   }
 };

@@ -20,9 +20,9 @@ SCENES=[
  ("welcome",4,"一齊設計薑餅人！由呢個空盤開始。","Start with an empty tray. Let's make a gingerbread person!"),
  ("add",4,"撳「加相片」。","Tap Add photo."),
  ("paper",12,"喺畫紙上畫個薑餅人，將外圈連埋。","On paper, draw one big gingerbread person. Join the ends."),
+ ("mark",7,"用筆填黑「蜂巢」上面個圓圈。","Colour in the circle above Honeycomb."),
  ("picker",5,"影低成張畫紙，揀呢張相。","Take a photo of the whole sheet. Choose that photo."),
- ("traced",6,"相片加好喇！睇吓你畫嘅外形。","Photo added! Look at the outline you drew."),
- ("honey",7,"撳「蜂巢」，幫薑餅人加花紋。","Tap Honeycomb to give your cookie a pattern."),
+ ("traced",6,"睇！個網站認到你揀咗蜂巢喇。","The studio read your circle. Your cookie has honeycomb!"),
  ("result",7,"睇！你嘅薑餅人有蜂巢花紋喇。","Look at the honeycomb inside your gingerbread person!"),
  ("upload",5,"撳「上載設計」。","Tap Upload design."),
  ("name",6,"打個花名，例如 Mia，再撳送出。","Type a nickname, like Mia, then send your design."),
@@ -109,9 +109,11 @@ def tap_cursor(frame,xy,pulse=0):
 def render(directory,ffmpeg,lang,out):
     dest=directory/lang
     info=json.loads((dest/"screens.json").read_text());points=info["points"];sequences=info["sequences"]
-    outline=Travel(json.loads((directory/"outline.json").read_text()))
-    sheet=Image.open(directory/"sheet.png").convert("RGB").resize((666,942),Image.Resampling.LANCZOS)
-    selected=Image.open(directory/"Gingerbread.jpg").convert("RGB").resize((666,942),Image.Resampling.LANCZOS)
+    outline=Travel(json.loads((dest/"outline.json").read_text()))
+    mark=Travel(json.loads((dest/"mark.json").read_text()))
+    drawn=Image.open(dest/"drawn.png").convert("RGB")
+    sheet=Image.open(dest/"sheet.png").convert("RGB").resize((666,942),Image.Resampling.LANCZOS)
+    selected=Image.open(dest/"Gingerbread.jpg").convert("RGB").resize((666,942),Image.Resampling.LANCZOS)
     full=(0,0,400,640)
     @lru_cache(maxsize=4)
     def src(key):
@@ -184,6 +186,20 @@ def render(directory,ffmpeg,lang,out):
                     line=[project_sheet(p) for p in seq]
                     d.line(line,fill="#352d27",width=6,joint="curve")
                     if t<9.9:cursor=line[-1]
+            elif stage=="mark":
+                # Move in on the printed answer row before the pen touches it.
+                zoom=min(ease(t/1.1),ease((seconds-t)/1.1))
+                left,top,right,bottom=lerp((0,0,1000,1414),(90,254,910,1414),zoom)
+                paper=drawn.copy()
+                seq=mark.prefix(ease((t-1.35)/3.6))
+                if t>=1.35:
+                    ImageDraw.Draw(paper).line([tuple(p) for p in seq],fill="#352d27",width=5,joint="curve")
+                view=paper.transform((666,942),Image.Transform.EXTENT,(left,top,right,bottom),
+                                     Image.Resampling.BICUBIC,fillcolor="white")
+                frame.paste(view,(27,236))
+                if 1.05<=t<5.1:
+                    x,y=seq[-1]
+                    cursor=(27+(x-left)*666/(right-left),236+(y-top)*942/(bottom-top))
             elif stage=="picker":
                 # Show the exact file selected by the browser. Mobile devices
                 # provide their own photo picker, so no synthetic buttons appear.
@@ -191,11 +207,9 @@ def render(directory,ffmpeg,lang,out):
                 d.rounded_rectangle((28,1190,692,1240),radius=16,fill="#eee9df")
                 d.text((53,1200),"Gingerbread.jpg",font=font(22,True),fill="#523744")
             elif stage=="traced":
-                key="traced"
-            elif stage=="honey":
                 seq=sequences["scroll-fill"]
-                if f<len(seq):key=seq[f]
-                else:press("honey",4.10,4.40,"pattern")
+                scroll_frame=f-2*FPS
+                key="traced" if scroll_frame<0 else seq[scroll_frame] if scroll_frame<len(seq) else "pattern"
             elif stage=="result":
                 key="pattern"
                 cx,cy=points["cookie"]

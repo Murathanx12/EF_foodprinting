@@ -1,6 +1,7 @@
 """Capture the real app interactions and their positions for both tutorial languages."""
 import argparse
 import json
+import math
 from pathlib import Path
 
 import fitz
@@ -12,9 +13,10 @@ ROOT = Path(__file__).resolve().parents[2]
 VIEWPORT = {"width": 400, "height": 640}
 
 
-def worksheet(directory, poly):
+def worksheet(directory, poly, lang):
     """Create the photo subsequently selected in the browser's file chooser."""
-    with fitz.open(ROOT / "public/downloads/worksheet.pdf") as doc:
+    filename = "worksheet.en.pdf" if lang == "en" else "worksheet.pdf"
+    with fitz.open(ROOT / "public/downloads" / filename) as doc:
         page = doc[0]
         pix = page.get_pixmap(matrix=fitz.Matrix(1000/page.rect.width, 1414/page.rect.height))
         paper = Image.frombytes("RGB", (pix.width, pix.height), pix.samples).resize((1000, 1414))
@@ -25,6 +27,15 @@ def worksheet(directory, poly):
     (directory / "outline.json").write_text(json.dumps(points))
     draw = ImageDraw.Draw(paper)
     draw.line([tuple(p) for p in points], fill="#352d27", width=9, joint="curve")
+    paper.save(directory / "drawn.png")
+    # Shade just the second answer circle, at 40% of A4 width and 79% of height.
+    mark = []
+    for step in range(241):
+        t = step / 240
+        angle = 2 * math.pi * 5 * t
+        mark.append([400 + 15*t*math.cos(angle), .79*1414 + 15*t*math.sin(angle)])
+    (directory / "mark.json").write_text(json.dumps(mark))
+    draw.line([tuple(p) for p in mark], fill="#352d27", width=5, joint="curve")
     paper.save(directory / "Gingerbread.jpg", quality=96, subsampling=0)
     return directory / "Gingerbread.jpg"
 
@@ -74,7 +85,7 @@ def capture(browser, directory, url, lang):
         meta["actions"][name]={**hit,"selector":selector}
         meta["points"][name]=point
     poly=page.evaluate("""async()=>{const m=await import('/workshop/model.js');return m.geometry(m.newDesign(),'man').poly}""")
-    imagefile=worksheet(directory,poly)
+    imagefile=worksheet(dest,poly,lang)
     assert page.locator("#canvas .cookie-shadow").count()==0
     snap("welcome")
     with page.expect_file_chooser() as chooser:
@@ -82,14 +93,10 @@ def capture(browser, directory, url, lang):
     chooser.value.set_files(str(imagefile))
     page.locator('#photo-status[data-state="success"]').wait_for()
     page.locator("#canvas .cookie-shadow").wait_for()
-    assert page.locator("#fill-options [aria-pressed=true]").count()==0
-    assert page.locator("#submit-design").is_disabled()
+    assert page.locator("[data-fill=honey]").get_attribute("aria-pressed")=="true"
+    assert page.locator("#submit-design").is_enabled()
     snap("traced")
     scroll_to("scroll-fill","#fill-options",345)
-    before=page.locator("#canvas").inner_html()
-    click("honey","[data-fill=honey]")
-    assert page.locator("[data-fill=honey]").get_attribute("aria-pressed")=="true"
-    assert page.locator("#canvas").inner_html()!=before
     snap("pattern")
     # Capture the same real cookie without the tray button for the product close-up.
     page.screenshot(path=str(dest/"pattern-detail.jpg"),quality=91,type="jpeg",
@@ -109,7 +116,7 @@ def capture(browser, directory, url, lang):
     assert saved["name"]=="Mia" and part["cookieFill"]=="honey" and not part["strokes"]
     page.wait_for_function("document.querySelector('#upload-status').textContent.includes('Mia')")
     snap("sent")
-    print(lang, "one photo traced, honeycomb selected, Mia submitted",posted.value.status)
+    print(lang, "paper mark recognised as honeycomb on import, Mia submitted",posted.value.status)
     (dest/"screens.json").write_text(json.dumps(meta),encoding="utf-8")
     ctx.close()
 
