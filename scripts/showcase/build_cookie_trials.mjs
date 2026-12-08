@@ -8,7 +8,7 @@ globalThis.ClipperLib = require("../../public/vendor/clipper.js");
 globalThis.FoodPaths = require("../../public/paths.js");
 const {geometry, newDesign, setCookieTemplate} = await import("../../public/workshop/model.js");
 const {initialSettings, readBed} = await import("../../public/workshop/plate.js");
-const {item, objectError, transform} = await import("../../public/workshop/mixed-plate.js");
+const {item, mixedMesh, objectError, transform} = await import("../../public/workshop/mixed-plate.js");
 const {reachableError, toolOffsets} = await import("../../public/workshop/complete-code.js");
 const ini = await readFile(new URL("../../public/workshop/machine.ini", import.meta.url), "utf8");
 const bed = readBed(ini);
@@ -114,14 +114,15 @@ function buildTrial(name, pattern, iced) {
   }
   code.push("G1 Z" + mm(Math.max(6,cookie.job.layers.at(-1).z+2)) + " F7800",
     "T" + emptyTool, "G28 X0", "M84", "");
-  return {code: code.join("\r\n"), strokes};
+  return {code: code.join("\r\n"), stl: mixedMesh([cookie], bed, "complete"), strokes};
 }
 
 const directory = process.argv[2];
-if (!directory) throw Error("Supply the output folder for the five workshop G-codes.");
+if (!directory) throw Error("Supply the output folder for the workshop G-codes and matching STLs.");
 const files = recipes.map(([name,pattern,iced]) => ({name, ...buildTrial(name,pattern,iced)}));
 await mkdir(directory, {recursive:true});
-for (const {name,code,strokes} of files) {
+for (const {name,code,stl,strokes} of files) {
   await writeFile(resolve(directory, name + ".gcode"), code, "ascii");
+  await writeFile(resolve(directory, name + ".stl"), stl);
   console.log(name, strokes, "deposition strokes");
 }
