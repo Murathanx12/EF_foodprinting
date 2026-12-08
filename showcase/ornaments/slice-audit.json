@@ -1,0 +1,103 @@
+{
+  "slicer": "Bambu Studio 02.09.02.62",
+  "printer": "Bambu Lab H2D, 0.4 mm nozzle",
+  "design": "Tubular outline initials with two open five-point stars and 12 flowing spiral ribs",
+  "model_extents_mm": [
+    50,
+    50,
+    58.10534
+  ],
+  "layout": "one by-layer plate, one red PLA filament, 3 mm outer brim",
+  "files": {
+    "editable_project": "Starlight initials - H2D.3mf",
+    "editable_scene": "Starlight initials.blend"
+  },
+  "project_sha256": "c384802a42dce231ae12994acedbda1b8b15db5dd72a3b5db708cdd04e1f62db",
+  "sliced_toolpath_sha256": "47ed879c52dac2ce2d5e6094114be224112832f42eea2b460a7f74a4569f8673",
+  "slice_layers": 363,
+  "layer_height_mm": 0.16,
+  "first_layer_height_mm": 0.2,
+  "objects": 8,
+  "per_object_extrusion_xy_records": {
+    "Initial J.stl": 285332,
+    "Initial K.stl": 293106,
+    "Initial L 1.stl": 286090,
+    "Initial L 2.stl": 286090,
+    "Initial L 3.stl": 286090,
+    "Initial L 4.stl": 286089,
+    "Initial M.stl": 299604,
+    "Initial V.stl": 289162
+  },
+  "filament_changes": 0,
+  "filament_g": 45.93,
+  "estimated_seconds": 21321,
+  "support_used": false,
+  "warnings": "",
+  "feature_extrusion_xy_records": {
+    "Brim": 3741,
+    "Outer wall": 1173594,
+    "Inner wall": 1056600,
+    "Gap infill": 39377,
+    "Internal solid infill": 10636,
+    "Floating vertical shell": 24931,
+    "Top surface": 877,
+    "Overhang wall": 1807
+  },
+  "floating_cross_sections_at_0_16_mm": {
+    "M": 0,
+    "K": 0,
+    "L": 0,
+    "V": 0,
+    "J": 0
+  },
+  "physical_print": "Unverified. Operator starts the print.",
+  "nominal_front_letter_diameter_mm": {
+    "previous": 1.88,
+    "final": 2.35
+  },
+  "nominal_star_diameter_mm": 1.86,
+  "nominal_spiral_diameter_mm": 2.5,
+  "mesh_gauges": {
+    "M": {
+      "stem_clearance_min_mm": 1.24,
+      "stem_gauges": 5,
+      "stem_wall_median_mm": 2.32,
+      "measured_letter_branch_nodes": 12,
+      "min_center_to_air_mm": 0.98,
+      "previous_stem_wall_median_mm": 1.84
+    },
+    "K": {
+      "stem_clearance_min_mm": 1.19,
+      "stem_gauges": 6,
+      "stem_wall_median_mm": 2.32,
+      "measured_letter_branch_nodes": 9,
+      "min_center_to_air_mm": 1.01,
+      "previous_stem_wall_median_mm": 1.84
+    },
+    "L": {
+      "stem_clearance_min_mm": 2.01,
+      "stem_gauges": 10,
+      "stem_wall_median_mm": 2.32,
+      "measured_letter_branch_nodes": 8,
+      "min_center_to_air_mm": 0.94,
+      "previous_stem_wall_median_mm": 1.85
+    },
+    "V": {
+      "stem_clearance_min_mm": 2.03,
+      "stem_gauges": 11,
+      "stem_wall_median_mm": 2.32,
+      "measured_letter_branch_nodes": 8,
+      "min_center_to_air_mm": 1.0,
+      "previous_stem_wall_median_mm": 1.84
+    },
+    "J": {
+      "stem_clearance_min_mm": 2.03,
+      "stem_gauges": 9,
+      "stem_wall_median_mm": 2.31,
+      "measured_letter_branch_nodes": 9,
+      "min_center_to_air_mm": 1.02,
+      "previous_stem_wall_median_mm": 1.84
+    }
+  },
+  "mesh_gauge_method": "11 transverse rays across the central half of a representative stem; clearance is the smallest measured clear channel there, excluding intentional occupied branch joints. Width is the median surface-normal caliper span sampled along the letter outline, excluding merged ribs thicker than 3.2 mm. Joint core is shortest surface distance from a shared branch/letter center. Intentional loops and junctions meet at zero clearance."
+}
