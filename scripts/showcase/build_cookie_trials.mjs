@@ -37,6 +37,18 @@ function buildTrial(name, pattern, iced) {
       points.some(([x]) => x < w/2) && points.some(([x]) => x > w/2));
     if (!mouth) throw Error("The classic gingerbread smile is missing.");
     mouth.points = mouth.points.map(([x,y]) => [x, y+2.5*h/height]);
+    // Shorten the four cuff strokes so a spreading bead can stay on the cookie.
+    for (const stroke of design.parts.man.strokes) {
+      const count = stroke.points.length;
+      const cx = stroke.points.reduce((s,[x]) => s+x,0)/count;
+      if (Math.abs(cx-w/2) < w*.2) continue;
+      const cy = stroke.points.reduce((s,[,y]) => s+y,0)/count;
+      const ankleInset = cy > .7*h ? 2*h/height : 0;
+      stroke.points = stroke.points.map(([x,y]) => [
+        cx+.60*(x-cx) + Math.sign(w/2-cx)*ankleInset,
+        cy+.60*(y-cy) + ankleInset
+      ]);
+    }
   }
   const settings = {...initialSettings(design), height, base: 3, icing: iced ? 1 : 0,
     tools: {dough: 0, white: 1, red: 1, green: 1}};
