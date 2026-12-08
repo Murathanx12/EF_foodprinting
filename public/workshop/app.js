@@ -52,6 +52,7 @@ function clearReceipt(){uploadMessage="";receiptName="";}
 function localizeVisitor(){
   $("language").value=language();localize();
   $("studio-guide").href=language()==="en"?"/help/?lang=en":"/help/?lang=yue";
+  document.querySelector(".worksheet-link").href=language()==="en"?"/downloads/worksheet.en.pdf":"/downloads/worksheet.pdf";
   render();
 }
 $("language").onchange=e=>{setLanguage(e.target.value);localizeVisitor();};

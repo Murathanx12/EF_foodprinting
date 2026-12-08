@@ -53,6 +53,7 @@ function choose(next, updateURL) {
   audioInfo.textContent = copy.audio;
   download.textContent = copy.download;
   worksheet.textContent = copy.worksheet;
+  worksheet.href = next === "en" ? "/downloads/worksheet.en.pdf" : "/downloads/worksheet.pdf";
   chapters.forEach((button, i) => { button.querySelector("b").textContent = copy.chapters[i]; });
   controls.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.lang === next)));
   movie.poster = copy.stem + ".jpg";
