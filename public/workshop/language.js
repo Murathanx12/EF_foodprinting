@@ -1,4 +1,8 @@
 const strings={
+ "Take photo":["影相","拍照"],
+ "Choose a photo":["揀相片","选择照片"],
+ "Allow camera access to photograph your drawing.":["請允許使用相機，影低你幅畫。","请允许使用相机，拍下你的画。"],
+ "Camera unavailable. Choose a photo from your device.":["而家用唔到相機。請喺裝置揀張相。","目前无法使用相机。请从设备中选择照片。"],
  "Turn your drawing into a cookie.":["將你幅畫變成曲奇啦！","把你的画变成饼干吧！"],
  "Cookie tray":["曲奇焗盤","饼干烤盘"],
  "Create a design":["整你嘅曲奇","制作你的饼干"],

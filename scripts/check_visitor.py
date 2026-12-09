@@ -24,12 +24,19 @@ def verify(browser, url):
         expect(page.locator("#empty-tray")).to_be_visible()
         expect(page.locator("#submit-design")).to_be_hidden()
         expect(page.locator("#canvas .cookie-shadow")).to_have_count(0)
-        assert not page.locator("#draw-outline,#icing-controls,[data-stamp],[data-tool]").count()
+        expect(page.locator("#draw-outline")).to_be_visible()
+        expect(page.locator("#presets")).to_be_hidden()
+        expect(page.locator("#decorate")).to_be_hidden()
     expect(phone.locator("html")).to_have_attribute("lang", "yue-Hant-HK")
     phone.select_option("#language", "en")
     expect(phone.locator("#upload-outline")).to_have_text("Add photo")
+    phone.evaluate("""() => {navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException('Permission denied', 'NotAllowedError');
+    }}""")
+    phone.click("#upload-outline")
+    expect(phone.locator("#camera-status")).to_contain_text("Camera unavailable")
     with phone.expect_file_chooser() as chooser:
-        phone.click("#upload-outline")
+        phone.click("#choose-file")
     chooser.value.set_files({"name": "drawing.svg", "mimeType": "image/svg+xml", "buffer": DRAWING})
     expect(phone.locator("#photo-status[data-state=success]")).to_have_text("Photo added! Choose a filling.")
     expect(phone.locator("#canvas .cookie-shadow")).to_be_visible()
@@ -45,6 +52,7 @@ def verify(browser, url):
     tablet.select_option("#language", "zh")
     expect(tablet.locator("html")).to_have_attribute("lang", "zh-Hans")
     tablet.click("#choose-template")
+    expect(tablet.locator("[data-preset]")).to_have_count(6)
     tablet.click("[data-preset=tree]")
     expect(tablet.locator("#submit-design")).to_be_disabled()
     tablet.click("[data-fill=full]")
@@ -67,7 +75,57 @@ def verify(browser, url):
     phone.reload()
     expect(phone.locator("#empty-tray")).to_be_visible()
     expect(phone.locator("#canvas .cookie-shadow")).to_have_count(0)
+    verify_drawing(phone)
+    verify_camera(phone)
     print("Fresh empty trays, drawing import, four fills, three languages and independent named uploads passed.")
+
+
+def verify_drawing(page):
+    page.click("#draw-outline")
+    canvas = page.locator("#canvas")
+    canvas.scroll_into_view_if_needed()
+    box = canvas.bounding_box()
+    points = [(.35, .35), (.65, .35), (.65, .65), (.35, .65), (.35, .35)]
+    for i, (x, y) in enumerate(points):
+        page.mouse.move(box["x"] + x * box["width"], box["y"] + y * box["height"], steps=4)
+        if i == 0:
+            page.mouse.down()
+    page.mouse.up()
+    page.click("#finish-outline")
+    page.click("[data-fill=full]")
+    page.click("#decorate summary")
+    page.click("[data-tool=stamp]")
+    page.click("[data-stamp=heart]")
+    canvas.click()
+    expect(page.locator("#undo-icing")).to_be_enabled()
+    page.click("#undo-icing")
+    expect(page.locator("#undo-icing")).to_be_disabled()
+    page.click("[data-tool=draw]")
+    canvas.click()
+    expect(page.locator("#undo-icing")).to_be_enabled()
+
+
+def verify_camera(page):
+    # A real MediaStream with a known silhouette and a deep paper shadow.
+    page.evaluate("""() => {navigator.mediaDevices.getUserMedia = async options => {
+      if(options.audio !== false || !options.video) throw Error("Unexpected media request");
+      const c=document.createElement("canvas"); c.width=400; c.height=400;
+      const ctx=c.getContext("2d"), paper=ctx.createLinearGradient(0,0,0,400);
+      paper.addColorStop(0,"#ddd");paper.addColorStop(.5,"#ccc");paper.addColorStop(1,"#777");
+      function paint(){ctx.fillStyle=paper;ctx.fillRect(0,0,400,400);
+        ctx.strokeStyle="#333";ctx.lineWidth=6;ctx.strokeRect(70,50,240,150);}
+      paint();window.testStream=c.captureStream(10);requestAnimationFrame(paint);
+      return window.testStream;
+    }}""")
+    page.click("#upload-outline")
+    expect(page.locator("#take-photo")).to_be_enabled()
+    page.click("#take-photo")
+    expect(page.locator("#photo-status[data-state=success]")).to_be_visible()
+    expect(page.locator("#camera-dialog")).to_be_hidden()
+    # 246 x 156 including the pen width, normalized to 150 mm wide.
+    width, height = map(int, page.locator("#mat-size").inner_text().removesuffix(" mm").split(" × "))
+    assert width == 150 and abs(height - 95) <= 4, (width, height)
+    assert page.evaluate("window.testStream.getTracks().every(t=>t.readyState==='ended')")
 
 
 def main():

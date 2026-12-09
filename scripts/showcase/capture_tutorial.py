@@ -88,8 +88,9 @@ def capture(browser, directory, url, lang):
     imagefile=worksheet(dest,poly,lang)
     assert page.locator("#canvas .cookie-shadow").count()==0
     snap("welcome")
+    click("add","#upload-outline")
     with page.expect_file_chooser() as chooser:
-        click("add","#upload-outline")
+        click("choose-file","#choose-file")
     chooser.value.set_files(str(imagefile))
     page.locator('#photo-status[data-state="success"]').wait_for()
     page.locator("#canvas .cookie-shadow").wait_for()

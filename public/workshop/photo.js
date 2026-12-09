@@ -10,30 +10,45 @@ function thresholdFor(gray){
     if(score>best){best=score;first=last=i}else if(score===best)last=i;
   }return Math.round((first+last)/2);
 }
-// Normalize the actual photograph rather than its white padding. A shadow on
-// the paper can otherwise be darker than the pencil line across the page.
-function autoContrast(gray,w,h){
-  const values=[];
-  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++)values.push(gray[y*w+x]);
-  values.sort((a,b)=>a-b);
-  const low=values[Math.floor(values.length*.003)],high=values[Math.floor(values.length*.97)];
-  if(!Number.isFinite(low)||high<=low+2) {
-    // Very thin artwork may occupy less than a percentile of the image.
-    if(values.at(-1)-values[0]<3)throw Error("Try a picture with a visible drawing.");
-  }
-  const min=Math.min(low,values[0]+8),max=Math.max(high,min+1);
-  const normalized=new Uint8Array(w*h).fill(255);
-  const border=[];
-  for(let x=2;x<w-2;x++){border.push(gray[2*w+x],gray[(h-3)*w+x]);}
-  for(let y=2;y<h-2;y++){border.push(gray[y*w+2],gray[y*w+w-3]);}
-  border.sort((a,b)=>a-b);
-  const invert=border[Math.floor(border.length/2)]<(min+max)/2;
+// Estimate the local paper tone with a grayscale closing. A window wider
+// than a pen stroke bridges the ink while following gradual shadows on paper.
+function paperFilter(src,w,h,radius,maximum){
+  const tmp=new Uint8Array(src.length),out=new Uint8Array(src.length);
+  const pick=maximum?Math.max:Math.min;
   for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
-    const i=y*w+x,v=Math.max(0,Math.min(255,Math.round(255*(gray[i]-min)/(max-min))));
-    normalized[i]=invert?255-v:v;
+    let v=src[y*w+x];
+    for(let j=Math.max(2,x-radius);j<=Math.min(w-3,x+radius);j++)v=pick(v,src[y*w+j]);
+    tmp[y*w+x]=v;
   }
-  const level=thresholdFor(normalized);
-  return {gray:normalized,w,h,threshold:Math.min(250,Math.max(4,level))};
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+    let v=tmp[y*w+x];
+    for(let j=Math.max(2,y-radius);j<=Math.min(h-3,y+radius);j++)v=pick(v,tmp[j*w+x]);
+    out[y*w+x]=v;
+  }
+  return out;
+}
+function autoContrast(gray,w,h){
+  const values=[],border=[];
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+    const v=gray[y*w+x];values.push(v);
+    if(x===2||x===w-3||y===2||y===h-3)border.push(v);
+  }
+  values.sort((a,b)=>a-b);border.sort((a,b)=>a-b);
+  const low=values[0],high=values.at(-1);
+  if(high-low<3)throw Error("Try a picture with a visible drawing.");
+  const invert=border[Math.floor(border.length/2)]<(low+high)/2;
+  const tones=invert?Uint8Array.from(gray,v=>255-v):gray;
+  // Solid silhouettes can be wider than the window. Paper along the margin
+  // supplies a lower bound for the estimated background inside those shapes.
+  const edgeTone=invert?255-border[Math.floor(border.length*.95)]:border[Math.floor(border.length*.05)];
+  const radius=Math.max(3,Math.round(Math.min(w,h)*.05));
+  const paper=paperFilter(paperFilter(tones,w,h,radius,true),w,h,radius,false);
+  const normalized=new Uint8Array(w*h).fill(255);
+  for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+    const i=y*w+x,background=Math.max(1,edgeTone,paper[i]);
+    normalized[i]=Math.min(255,Math.round(255*tones[i]/background));
+  }
+  return {gray:normalized,w,h,threshold:Math.min(249,thresholdFor(normalized))};
 }
 export async function readPhoto(file){
   if(!file||file.size>12*1024*1024)throw Error("Choose an image smaller than 12 MB.");
@@ -47,9 +62,9 @@ export async function readPhoto(file){
     for(let i=0;i<mono.length;i++)mono[i]=Math.round(.299*pix[i*4]+.587*pix[i*4+1]+.114*pix[i*4+2]);
     const sheet=readWorksheet(mono,a.width,a.height);
     if(sheet)return {...autoContrast(sheet.gray,sheet.w,sheet.h),worksheet:true,cookieFill:sheet.cookieFill};
-    const scale=180/Math.max(img.naturalWidth,img.naturalHeight),w=Math.max(5,Math.round(img.naturalWidth*scale)+4),h=Math.max(5,Math.round(img.naturalHeight*scale)+4);
+    const scale=Math.min(1,384/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(5,Math.round(img.naturalWidth*scale)+4),h=Math.max(5,Math.round(img.naturalHeight*scale)+4);
     const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");
-    ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,2,2,w-4,h-4);
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.imageSmoothingQuality="high";ctx.drawImage(a,2,2,w-4,h-4);
     const rgba=ctx.getImageData(0,0,w,h).data,gray=new Uint8Array(w*h);
     for(let i=0;i<gray.length;i++)gray[i]=Math.round(.299*rgba[i*4]+.587*rgba[i*4+1]+.114*rgba[i*4+2]);
     return autoContrast(gray,w,h);
