@@ -59,6 +59,19 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
   }
 }
 const design=setCookieTemplate(newDesign(),"classic");
+const custom=initialSettings(design);
+custom.tools={dough:3,white:2,red:2,green:1};
+const shifted=item(design,custom,"aligned",[325,100],0,bed);
+const calibrated=[[0,0],[80,0],[159.5,1],[240.25,-.5]];
+const remapped=completeCode([shifted],bed,calibrated,0);
+assert(remapped.includes("; Z 2.5 | dough | T3")&&remapped.includes("; Z 5.8 | red | T2")&&remapped.includes("; Z 5.8 | green | T1"));
+assert(remapped.includes("G1 X36.702 Y121.234 F7800"));
+let selected;
+for(const line of remapped.split("\n")){
+  if(/^T\d$/.test(line))selected=Number(line.slice(1));
+  if(line.startsWith("G1 X"))assert.equal(selected===0,!line.includes(" E"));
+}
+assert.throws(()=>completeCode([shifted],bed,calibrated,3),/empty travel nozzle/);
 const entries=new Map();let reads=0;
 const store={
   save:e=>{if(!entries.has(e.id))entries.set(e.id,e);},

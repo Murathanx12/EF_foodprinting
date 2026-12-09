@@ -14,7 +14,7 @@ const templates={classic:"Classic baker",sweet:"Sweetheart",blank:"Blank cookie"
 const inkLabels={dough:"Cookie base",white:"White icing (earlier designs)",green:"Green icing",red:"Red icing"};
 let objects=[],selected=-1,bed,ini,drag=null,draftError="",pickRequest=0;
 const active=()=>objects[selected];
-let cadParts=[],catalogLoad,offsets;
+let cadParts=[],catalogLoad,offsets,spare=3;
 const originalOptions=()=>Object.entries(pieces).map(([id,name])=>option(name,id));
 const cadOptions=()=>cadParts.map((part,i)=>option(part.name,String(i)));
 function catalog(){
@@ -85,13 +85,12 @@ function syncSelected(){
     $("custom-label").hidden=$("size").value!=="custom";$("height").value=round(o.job.part.h);
     $("base").min=cad?cadSettings(o.design).base:o.design.parts[s.id]?.cookieFill&&o.design.parts[s.id].cookieFill!=="full"?3:1;$("base").max=cad?Math.max(8,cadSettings(o.design).base):8;
     $("base").value=s.base;$("icing").value=s.icing;$("icing").disabled=cad;
-    for(const ink of inks){$("tool-"+ink).value=s.tools[ink];$("tool-"+ink).disabled=s.profile==="iced-cookie"||(cad&&ink!=="dough");}
+    for(const ink of inks){$("tool-"+ink).value=s.tools[ink];$("tool-"+ink).disabled=cad&&ink!=="dough";}
     const cfg=cad?null:o.design.parts[s.id];
     $("icing").disabled=cad||Boolean(cfg?.cookieFill&&(cfg.cookieFill!=="full"||!cfg.strokes.length&&cfg.pattern==="plain"));
     $("bench-spacing").hidden=!cfg?.cookieFill||cfg.cookieFill==="full";if(cfg)$("spacing").value=cfg.spacing;
     for(const k of inks)$("tool-"+k).closest("label").hidden=!o.job.layers.some(l=>l.ink===k);
   }else{$("summary").textContent="The plate is empty";$("template").selectedIndex=-1;}
-  $("iced-setup").hidden=!objects.some(piece=>piece.settings.profile==="iced-cookie");
   msg("export-status");msg("design-status");render();
 }
 const grid='<defs><pattern id="plate-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#729798" stroke-width=".48"/></pattern></defs><rect width="100%" height="100%" fill="url(#plate-grid)"/>';
@@ -106,7 +105,13 @@ function handles(w,h){
 }
 function render(){
   const o=active(),sizing=drag?.mode==="resize"&&drag.factor!==undefined;
-  const issue=draftError||objectError(objects,bed)||reachableError(objects,bed,offsets);
+  const iced=objects.some(piece=>piece.settings.profile==="iced-cookie");
+  $("spare-label").hidden=$("iced-setup").hidden=!iced;
+  $("iced-setup").textContent="Keep T"+spare+" empty and preselect it for homing. Prime loaded syringes and set heat at the panel.";
+  const conflict=iced&&objects.some(piece=>piece.job.layers.some(layer=>piece.settings.tools[layer.ink]===spare));
+  const issue=draftError||(!validOffsets(offsets)?"Enter an X and Y offset for every nozzle.":"")||
+    (conflict?"T"+spare+" is assigned material. Choose a different empty travel nozzle.":"")||
+    objectError(objects,bed)||reachableError(objects,bed,offsets);
   const preview=objects.map((entry,i)=>{
     const {w,h}=entry.job.part,scale=i===selected&&sizing?drag.factor:1;
     let art=artCache.get(entry.job);
@@ -304,12 +309,32 @@ async function addPicked(){
   }catch(e){if(req===pickRequest)msg("picker-status",e.message,true);}
   finally{if(req===pickRequest)$("add-confirm").disabled=false;}
 }
+function validOffsets(values){
+  return Array.isArray(values)&&values.length===4&&values.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
+}
+function showOffsets(){
+  offsets.forEach((pair,i)=>pair.forEach((v,axis)=>{$("offset-"+i+"-"+axis).value=v;}));
+}
 function wire(){
   $("template").replaceChildren(...Object.entries(templates).map(([k,v])=>option(v,k)));
   const options=()=>Object.entries(pieces).map(([id,name])=>option(name,id));
   $("piece").replaceChildren(...options());$("new-piece").replaceChildren(...options());
   $("new-template").replaceChildren(...Object.entries(templates).map(([k,v])=>option(v,k)));
   $("new-template").onchange=pickerTemplate;$("new-piece").onchange=showCadPreview;
+  offsets.forEach((pair,i)=>{
+    $("spare").add(option("T"+i,i));
+    const row=document.createElement("div");row.className="pair";
+    pair.forEach((_,axis)=>{
+      const label=document.createElement("label"),input=document.createElement("input");
+      label.textContent="T"+i+" "+(axis===0?"X":"Y");input.type="number";input.step="any";input.id="offset-"+i+"-"+axis;
+      input.oninput=()=>{offsets[i][axis]=input.valueAsNumber;render();};
+      label.append(input);row.append(label);
+    });
+    $("alignment").append(row);
+  });
+  showOffsets();$("spare").value=spare;
+  $("spare").onchange=e=>{spare=Number(e.target.value);render();};
+  $("reset-offsets").onclick=()=>{offsets=toolOffsets(ini);showOffsets();render();};
   for(const ink of inks){
     const l=document.createElement("label"),t=document.createElement("span"),sw=document.createElement("i"),sel=document.createElement("select");
     sw.className="swatch";sw.style.backgroundColor=materials[ink];t.append(sw,inkLabels[ink]);sel.id="tool-"+ink;
@@ -353,7 +378,15 @@ function wire(){
       const file=e.target.files[0];if(!file)return;
       const {data,items}=await fileData(file);
       if(items.some(o=>isCad(o.design)))await catalog().catch(()=>{});
-      if(data.format==="elevate-food-plate-v1"||data.format==="elevate-food-plate-v2"){objects=items;select(0);}else replaceSelected(items[0]);
+      if(data.format==="elevate-food-plate-v1"||data.format==="elevate-food-plate-v2"){
+        if(data.nozzleSetup!==undefined){
+          const setup=data.nozzleSetup;
+          if(!validOffsets(setup?.offsets)||!Number.isInteger(setup.spare)||setup.spare<0||setup.spare>3)
+            throw Error("Invalid nozzle setup in this plate file.");
+          offsets=setup.offsets;spare=setup.spare;$("spare").value=spare;showOffsets();
+        }
+        objects=items;select(0);
+      }else replaceSelected(items[0]);
       msg("design-status","Opened "+file.name);
     }catch(err){msg("design-status",err.message,true);}finally{e.target.value="";}
   };
@@ -361,9 +394,9 @@ function wire(){
     try{
       const issue=draftError||objectError(objects,bed);if(issue)throw Error(issue);
       const prefix=objects.length+"-piece-";
-      if(id==="save")download(prefix+"plate.gingerbread.json",writePlate(objects),"application/json");
+      if(id==="save")download(prefix+"plate.gingerbread.json",writePlate(objects,{offsets,spare}),"application/json");
       else if(id==="stl")download(prefix+"plate.stl",mixedMesh(objects,bed,"complete"),"model/stl");
-      else download(prefix+"complete.gcode",completeCode(objects,bed,offsets));
+      else download(prefix+"complete.gcode",completeCode(objects,bed,offsets,spare));
       msg("export-status","Download ready.");
     }catch(e){msg("export-status",e.message,true);}
   };

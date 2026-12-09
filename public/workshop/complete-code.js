@@ -37,10 +37,10 @@ export function registerCenters(objects,centers,bed,offsets){
   const x=Math.max(left,Math.min(right,0)),y=Math.max(bottom,Math.min(top,0));
   return centers.map(([cx,cy])=>[cx+x,cy+y]);
 }
-export function completeCode(objects,bed,offsets){
+export function completeCode(objects,bed,offsets,spare=3){
   const issue=objectError(objects,bed)||reachableError(objects,bed,offsets);if(issue)throw Error(issue);
   const passes=allPasses(objects),first=passes[0];
-  if(objects.some(o=>o.settings.profile==="iced-cookie"))return icedCode(passes,bed,offsets);
+  if(objects.some(o=>o.settings.profile==="iced-cookie"))return icedCode(passes,bed,offsets,spare);
   const out=["; ElevateFoods event food printer | complete plate | temperatures set at touchscreen",
     "G28","G1 Z5 F5000","G21","G90","M82","G92 E0","T"+first.tool,"G92 E0","M107"];
   const f=n=>Number(n.toFixed(3)),ev=n=>Number(n.toFixed(5));

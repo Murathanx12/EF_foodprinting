@@ -105,14 +105,14 @@ export function mixedMesh(objects,bed,kind,tool=null) {
   }
   return joinSTLs(meshes);
 }
-export function writePlate(objects) {
+export function writePlate(objects,nozzleSetup) {
   const designs=[],ids=new Map();
   const records=objects.map(({design,settings,name,center,angle})=>{
     const key=JSON.stringify(design);
     if(!ids.has(key)){ids.set(key,designs.length);designs.push(design);}
     return {design:ids.get(key),settings,name,center,angle};
   });
-  return JSON.stringify({format:"elevate-food-plate-v2",designs,objects:records});
+  return JSON.stringify({format:"elevate-food-plate-v2",designs,objects:records,nozzleSetup});
 }
 export function readPlate(data,bed,name) {
   if(isCad(data)){
