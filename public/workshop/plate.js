@@ -1,4 +1,4 @@
-import {bead, colors, geometry, panelNames, thickness, validateDesign} from "./model.js";
+import {bead, colors, geometry, panelNames, showcaseTools, thickness, validateDesign} from "./model.js";
 import {beadContours, gcode, plan} from "./planner.js";
 import {panelSTL, zip} from "./files.js";
 import {isCad,cadJob,cadSettings} from "./cad-part.js";
@@ -26,7 +26,10 @@ export function initialSettings(design, id = "man") {
   const cookie = design.parts.man;
   if (id === "man" && cookie.cookieFill) {
     const hasDecoration = cookie.strokes.length > 0 || cookie.pattern !== "plain";
-    icing = cookie.cookieFill === "full" && hasDecoration ? 3 : 0;
+    if(cookie.cookieFill==="full" && hasDecoration){
+      return {id, height:Math.min(120,geometry(design,id).h), base:2, icing:1, profile:"iced-cookie", tools:{...showcaseTools}};
+    }
+    return {id, height:null, base:3, icing:0, tools:{...showcaseTools}};
   }
   return {id, height:null, base:id === "man" ? design.manLayers : id === "tree" ? 1 : design.houseLayers,
     icing, tools:{...design.tools}};
@@ -42,7 +45,7 @@ export function printJob(design, settings, bed) {
   if (!Number.isInteger(base) || base < 1 || base > 8 || !Number.isInteger(icing) || icing < 0 || icing > 8) {
     throw Error("Use 1–8 base layers and 0–8 icing layers.");
   }
-  if(design.parts[id]?.cookieFill && base<3)throw Error("Workshop cookies need at least three base layers.");
+  if(design.parts[id]?.cookieFill && design.parts[id].cookieFill!=="full" && base<3)throw Error("Workshop cookies need at least three base layers.");
   if (!inks.every(k => Number.isInteger(tools?.[k]) && tools[k] >= 0 && tools[k] <= 3)) {
     throw Error("Choose a nozzle between T0 and T3 for every material.");
   }
@@ -61,11 +64,12 @@ export function printJob(design, settings, bed) {
   const cfg = design.parts[id];
   // Scale artwork together with its silhouette, while a deposited bead retains its real width.
   const strokes = cfg.strokes.map(s => ({...s,points:s.points.map(([x,y]) => [x*w/original.w,y*h/original.h])}));
-  const job = plan(design,id,{part,baseLayers:base,settings:{...cfg,strokes,spacing:cfg.spacing*scale}});
+  const iced=settings.profile==="iced-cookie" && id==="man" && cfg.cookieFill==="full";
+  const job = plan(design,id,{part,baseLayers:base,icedCookie:iced,settings:{...cfg,strokes,spacing:cfg.spacing*scale}});
   if (!job.bases.every(layer => layer.paths.length)) throw Error("The selected piece is too narrow for a 3.3 mm bead.");
   const finish = Array.from({length:icing},(_,i) =>
-    job.surface.map(layer => ({...layer,z:thickness(base+i+1)}))).flat();
-  return {...job, surface:icing ? job.surface : [], layers:[...job.bases,...finish], icingCount:icing,physicalSpacing:cfg.spacing*scale};
+    job.surface.map(layer => ({...layer,z:iced?thickness(base)+i+1:thickness(base+i+1),...(iced?{flowScale:((2.6-1+Math.PI/4)/(Math.PI*1.5**2))/1.004}:{})}))).flat();
+  return {...job, icingWidth:iced?2.6:bead, surface:icing ? job.surface : [], layers:[...job.bases,...finish], icingCount:icing,physicalSpacing:cfg.spacing*scale};
 }
 
 export function bedPath(points, job, center, bed) {
@@ -125,8 +129,8 @@ export function meshFor(job,layout,kind) {
   if (kind === "base") return panelSTL(layout.plate);
   const paths = job.surface.filter(layer => kind === "icing" || layer.ink === kind).flatMap(layer => layer.paths);
   if (!paths.length) throw Error("This design has no "+(kind === "icing" ? "icing" : kind+" decoration")+" to export.");
-  const region = layout.transform(beadContours(paths));
-  return panelSTL({...layout.plate,region},job.baseLayers+job.icingCount,thickness(job.baseLayers));
+  const region = layout.transform(beadContours(paths,job.icingWidth));
+  return panelSTL({...layout.plate,region},job.baseLayers+job.icingCount,thickness(job.baseLayers),job.layers.at(-1).z);
 }
 
 export function passCode(layout, index, tools, air=false) {

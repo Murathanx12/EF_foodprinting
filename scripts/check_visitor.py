@@ -67,7 +67,8 @@ def verify(browser, url):
         assert posted.value.status == 201
         item = page.request.get(url + "/api/designs?id=" + posted.value.json()["id"]).json()
         cfg = item["design"]["parts"]["man"]
-        assert item["name"] == name and cfg["cookieFill"] == fill and not cfg["strokes"]
+        assert item["name"] == name and cfg["cookieFill"] == fill
+        assert {s["ink"] for s in cfg["strokes"]} == ({"red"} if fill == "full" else set())
         expect(page.locator("#upload-status")).to_contain_text(name)
         expect(page.locator("#photo-status")).to_have_text(
             "Filling selected." if page is phone else "填充样式选好啦！")

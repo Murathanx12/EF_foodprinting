@@ -1,4 +1,5 @@
 import {bead,geometry,windowHole,distance,thickness,colors} from "./model.js";
+import {classicDough} from "./classic-dough.js";
 const C=globalThis.ClipperLib, S=1000;
 const int=p=>({X:Math.round(p[0]*S),Y:Math.round(p[1]*S)});
 const vec=p=>[p.X/S,p.Y/S];
@@ -24,14 +25,38 @@ export function solidRegion(part,opening){
   return (hole.length?combine([normal(part.poly)],[normal(hole)],C.ClipType.ctDifference):[normal(part.poly)]);
 }
 export const contours=region=>region.map(p=>p.map(vec));
-export function beadContours(paths){
-  return contours(offset(paths.map(p=>p.map(int)),bead/2,true));
+export function beadContours(paths,width=bead){
+  return contours(offset(paths.map(p=>p.map(int)),width/2,true));
 }
 const closed=p=>p.concat([p[0]]);
+export function icingOutline(design){
+  const part=geometry(design,"man");
+  return contours(offset(solidRegion(part,"none"),-bead)).map(p=>({ink:"red",points:closed(p)}));
+}
 function canJoin(a,b,region){
   if(distance(a,b)<.02)return true;
   const pieces=crop([[int(a),int(b)]],region);
   return pieces.length===1&&Math.abs(distance(pieces[0][0],pieces[0].at(-1))-distance(a,b))<.025;
+}
+// Thread each inset loop into its enclosing loop. Returning along the short
+// connecting segment keeps the dough valve open across a fork in the shape.
+function concentricDough(region,inside){
+  function tour(ring){
+    const parent=ring.map(vec),branches=new Map();
+    for(const child of offset([ring],-2.8)){
+      const nested=tour(child);
+      let near=Infinity,from=0,to=0;
+      for(let i=0;i<parent.length;i++)for(let j=0;j<nested.length;j++){
+        const d=distance(parent[i],nested[j]);
+        if(d<near && canJoin(parent[i],nested[j],region)){near=d;from=i;to=j;}
+      }
+      if(!Number.isFinite(near))throw Error("This cookie is too narrow to connect the dough paths.");
+      const path=[...nested.slice(to),...nested.slice(0,to+1),parent[from]];
+      branches.set(from,(branches.get(from)||[]).concat(path));
+    }
+    return parent.flatMap((p,i)=>[p,...(branches.get(i)||[])]);
+  }
+  return inside.map(ring=>closed(tour(ring)));
 }
 function solidRows(part,region,clearance,flip){
   // Alternate row direction and merge only when the full transfer lies inside the cookie.
@@ -90,7 +115,13 @@ export function plan(state,id,print={}){
     const bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:thickness(i+1),paths}));
     return {part,region:footprint,baseLayers,bases,surface:[],layers:bases};
   }
-  const bases=planBaseLayers(part,region,Array.from({length:baseLayers},(_,i)=>i),inside);
+  let bases;
+  if(print.icedCookie){
+    const paths=!state.outline && Math.abs(part.h-120)<.001
+      ? [classicDough.map(([x,y])=>[x+part.w/2,y+part.h/2])]
+      : concentricDough(region,inside);
+    bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:thickness(i+1),paths}));
+  }else bases=planBaseLayers(part,region,Array.from({length:baseLayers},(_,i)=>i),inside);
   // A newer color owns its full bead width. A matching color can meet and
   // overlap at the joint, while retracing an existing centerline adds no pass.
   const available=Object.fromEntries(["dough",...colors].map(ink=>[ink,inside])),top={};

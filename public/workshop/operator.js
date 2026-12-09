@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id);
 const option=(label,value)=>new Option(label,value);
 const exportIds=["stl","food","save"];
 const templates={classic:"Classic baker",sweet:"Sweetheart",blank:"Blank cookie",round:"Round cake",star:"Star",cookieTree:"Christmas tree cookie",tree:"Village tree",house:"Legacy display house",mini:"Legacy mini house","slot-house":"Legacy interlocking house"};
-const inkLabels={dough:"Cookie base",white:"White icing",green:"Green (legacy)",red:"Red (legacy)"};
+const inkLabels={dough:"Cookie base",white:"White icing (earlier designs)",green:"Green icing",red:"Red icing"};
 let objects=[],selected=-1,bed,ini,drag=null,draftError="",pickRequest=0;
 const active=()=>objects[selected];
 let cadParts=[],catalogLoad,offsets;
@@ -80,17 +80,18 @@ function syncSelected(){
       if(index<0)$("piece").add(option(housePieceNames[o.design.name]||o.design.name,"saved"));
       $("piece").value=index<0?"saved":String(index);
     }else $("piece").value=s.id;
-    $("size").value=s.height===null?"original":[100,128,150].includes(s.height)?String(s.height):"custom";
+    $("size").value=s.height===null?"original":[100,120,128,150].includes(s.height)?String(s.height):"custom";
     $("size").querySelector('option[value="original"]').textContent="Original size · "+round(cad?cadBounds(o.design).h:geometry({...o.design,houseLayers:s.base},s.id).h)+" mm";
     $("custom-label").hidden=$("size").value!=="custom";$("height").value=round(o.job.part.h);
-    $("base").min=cad?cadSettings(o.design).base:o.design.parts[s.id]?.cookieFill?3:1;$("base").max=cad?Math.max(8,cadSettings(o.design).base):8;
+    $("base").min=cad?cadSettings(o.design).base:o.design.parts[s.id]?.cookieFill&&o.design.parts[s.id].cookieFill!=="full"?3:1;$("base").max=cad?Math.max(8,cadSettings(o.design).base):8;
     $("base").value=s.base;$("icing").value=s.icing;$("icing").disabled=cad;
-    for(const ink of inks){$("tool-"+ink).value=s.tools[ink];$("tool-"+ink).disabled=cad&&ink!=="dough";}
+    for(const ink of inks){$("tool-"+ink).value=s.tools[ink];$("tool-"+ink).disabled=s.profile==="iced-cookie"||(cad&&ink!=="dough");}
     const cfg=cad?null:o.design.parts[s.id];
-    $("icing").disabled=cad||Boolean(cfg?.cookieFill&&cfg.cookieFill!=="full");
+    $("icing").disabled=cad||Boolean(cfg?.cookieFill&&(cfg.cookieFill!=="full"||!cfg.strokes.length&&cfg.pattern==="plain"));
     $("bench-spacing").hidden=!cfg?.cookieFill||cfg.cookieFill==="full";if(cfg)$("spacing").value=cfg.spacing;
     for(const k of inks)$("tool-"+k).closest("label").hidden=!o.job.layers.some(l=>l.ink===k);
   }else{$("summary").textContent="The plate is empty";$("template").selectedIndex=-1;}
+  $("iced-setup").hidden=!objects.some(piece=>piece.settings.profile==="iced-cookie");
   msg("export-status");msg("design-status");render();
 }
 const grid='<defs><pattern id="plate-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#729798" stroke-width=".48"/></pattern></defs><rect width="100%" height="100%" fill="url(#plate-grid)"/>';
@@ -118,6 +119,7 @@ function render(){
   if(o){
     const w=o.job.part.w*(sizing?drag.factor:1),h=o.job.part.h*(sizing?drag.factor:1);
     $("summary").textContent=objects.length+(objects.length===1?" piece":" pieces")+" · Selected piece "+round(w)+" × "+round(h)+" mm"+(isCad(o.design)?" · "+round(o.design.thickness)+" mm thick":"");
+    if(o.settings.profile==="iced-cookie")$("summary").textContent+=" · "+o.job.baseLayers+" dough + "+o.job.icingCount+" icing · "+round(o.job.layers.at(-1).z)+" mm thick";
     $("center-x").value=round(o.center[0]);$("center-y").value=round(o.center[1]);$("rotation").value=round(o.angle);
   }else{for(const id of ["center-x","center-y","rotation"])$(id).value="";}
   msg("layout-status",sizing?"Release to apply the new size.":issue||"All pieces fit within the printable area.",Boolean(issue)&&Boolean(objects.length));

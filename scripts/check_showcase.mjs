@@ -19,11 +19,24 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
     const settings=initialSettings(design),o=item(design,settings,"sample",[225,100],0,bed);
     if(!design.parts.man.strokes.length)assert.equal(settings.icing,0,"Undecorated workshop cookies use dough only");
     const code=completeCode([o],bed,offsets);
-    assert.equal(o.job.bases.length,3);assert.equal((code.match(/^G28$/gm)||[]).length,1);
+    assert.equal(o.job.bases.length,o.job.surface.length?2:3);assert.equal((code.match(/^G28$/gm)||[]).length,1);
     assert(!/^G4\b|^M(?:190|109|0|1)\b/m.test(code));assert(!/F180\b/.test(code));
-    assert.equal(code.match(/^T1$/gm).length,1);assert(code.includes("G1 F4200"));assert(code.endsWith("G28 X0\nM84\n"));
-    if(pattern!=="full"){assert(!o.job.surface.length);assert(o.job.region.length>1);assert(!/^T0$/m.test(code));}
-    else if(o.job.surface.length){assert.equal(settings.icing,3);assert(code.includes("T0\nG92 E0"));assert(o.job.surface.every(l=>l.ink==="white"));}
+    assert(code.includes("G1 F4200"));
+    if(!o.job.surface.length){assert(!/^T[123]$/m.test(code));assert(code.endsWith("G28 X0\nM84\n"));}
+    if(pattern!=="full"){assert(!o.job.surface.length);assert(o.job.region.length>1);}
+    if(o.job.surface.length){
+      assert.equal(settings.icing,1);assert.deepEqual(o.job.bases.map(l=>l.z),[2.5,4.8]);
+      assert(o.job.layers.slice(2).every(l=>l.z===5.8));
+      assert.deepEqual(new Set(o.job.surface.map(l=>l.ink)),new Set(["red","green"]));
+      assert(code.includes("G1 F900"));assert(code.includes("G1 X145 Y100 F7800"));
+      let tool=null,z=null;
+      for(const line of code.split("\n")){
+        if(/^T\d$/.test(line))tool=Number(line.slice(1));
+        if(line.startsWith("G1 Z"))z=Number(line.split(" ")[1].slice(1));
+        if(line.startsWith("G1 X")&&!line.includes(" E"))assert.equal(tool,3);
+        if(line.startsWith("G1 X")&&line.includes(" E"))assert(tool===0?[2.5,4.8].includes(z):[1,2].includes(tool)&&z===5.8);
+      }
+    }
     const mesh=mixedMesh([o],bed,"complete"),view=new DataView(mesh.buffer),facets=view.getUint32(80,true);
     if(!o.job.surface.length)assert.deepEqual(mesh,mixedMesh([o],bed,"base"));
     const edges=new Map();
@@ -38,7 +51,7 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
     }
     assert(Math.abs(maxZ-o.job.layers.at(-1).z)<.00001);
     assert([...edges.values()].every(c=>c===2),template+" "+pattern+" complete mesh must be manifold");
-    assert.throws(()=>completeCode([{...o,center:[55,95]}],bed,offsets));
+    assert.throws(()=>completeCode([{...o,center:[5,95]}],bed,offsets));
     const data={submissionId:randomUUID(),design,name:"阿寶"};
     assert.equal(cleanSubmission(data).id,cleanSubmission(data).id);
     assert.notEqual(cleanSubmission({...data,name:"小星"}).id,cleanSubmission(data).id);
@@ -67,4 +80,4 @@ await http("POST","/api/designs",{name:"New visitor",submissionId:randomUUID(),d
 const next=await http("GET","/api/designs?before="+page.next);assert.equal(next.designs.length,8);
 assert.equal(new Set([...page.designs,...next.designs].map(row=>row.id)).size,20);
 assert.equal((await http("GET","/api/designs?id="+page.designs[0].id)).name,page.designs[0].card.name);
-console.log("Showcase checks passed for 24 cookie combinations, white icing, manifold patterned STLs, three registered layers, reachable nozzle offsets, complete startup, concurrent uploads, cached thumbnails, cursor paging and retry identities.");
+console.log("Showcase checks passed for 24 cookie combinations, red and green icing, registered layers, empty-head transfers, closed meshes, nozzle reach and gallery submissions.");

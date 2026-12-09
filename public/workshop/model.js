@@ -25,19 +25,19 @@ export const stampPaths={
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 export const stroke=(ink,points)=>({ink,points});
 export const placed=(paths,x,y,scale=1)=>paths.map(path=>path.map(([u,v])=>[x+u*scale,y+v*scale]));
-export function facePreset(style,part) {
+export function facePreset(style,part,showcase=false) {
   const {w,h}=part, at=(x,y)=>[w*x,h*y], out=[];
   const add=(ink,paths,x,y,scale=1)=>out.push(...placed(paths,...at(x,y),scale).map(p=>stroke(ink,p)));
   if(style==="blank")return out;
   if(part.id==="man"){
-    for(const x of [.44,.56])add("white",stampPaths.button,x,.14,.85);
-    add("white",stampPaths.smile,.5,.185,1.2);
+    for(const x of [.44,.56])add(showcase?"red":"white",stampPaths.button,x,.14,.85);
+    add(showcase?"red":"white",stampPaths.smile,.5,.185,1.2);
     if(style==="classic"){
-      add("red",[curve([[-8,-4],[-10,0],[-8,5],[0,1],[8,5],[10,0],[8,-4],[0,-1],[-8,-4]])],.5,.34);
-      for(const y of [.435,.515,.595])add("white",stampPaths.button,.5,y,1);
+      add(showcase?"green":"red",[curve([[-8,-4],[-10,0],[-8,5],[0,1],[8,5],[10,0],[8,-4],[0,-1],[-8,-4]])],.5,.34);
+      for(const y of [.435,.515,.595])add(showcase?"red":"white",stampPaths.button,.5,y,1);
     }else{add("red",stampPaths.heart,.5,.44,1.55);add("green",stampPaths.line,.5,.56,1.2);}
     for(const side of [-1,1]){
-      const cuff=(x,y,tilt,scale)=>{const p=stampPaths.line[0].map(([u,v])=>[u*scale*Math.cos(tilt)-v*scale*Math.sin(tilt),u*scale*Math.sin(tilt)+v*scale*Math.cos(tilt)]);add("white",[p],x,y);};
+      const cuff=(x,y,tilt,scale)=>{const p=stampPaths.line[0].map(([u,v])=>[u*scale*Math.cos(tilt)-v*scale*Math.sin(tilt),u*scale*Math.sin(tilt)+v*scale*Math.cos(tilt)]);add(showcase?"green":"white",[p],x,y);};
       cuff(.5+side*.38,.326,side*1.05,.94);cuff(.5+side*.23,.858,-side*.42,1.02);
     }
   }else if(part.id==="tree"){
@@ -55,6 +55,7 @@ export function facePreset(style,part) {
   }
   return out;
 }
+export const showcaseTools={dough:0,red:1,green:2,white:1};
 export const cookieFills={full:"Full",honey:"Honeycomb",waves:"Waves",stripes:"Stripes"};
 export const cookieTemplates={classic:"Classic baker",heart:"Sweetheart",blank:"Blank cookie",round:"Round cookie",tree:"Christmas tree",star:"Star cookie"};
 export function setCookieTemplate(state,id){
@@ -64,9 +65,9 @@ export function setCookieTemplate(state,id){
   if(id==="tree")state.outline=normalizeOutline(geometry(state,"tree").poly);
   if(id==="star")state.outline=normalizeOutline(stampPaths.star[0].slice(0,-1));
   const decorated=["classic","heart"].includes(id);
-  const strokes=decorated?facePreset(id,geometry(state,"man")).map(s=>({...s,ink:"white"})):[];
+  const strokes=decorated?facePreset(id,geometry(state,"man"),true):[];
   Object.assign(state.parts.man,{strokes,pattern:"plain",cookieFill:"full",spacing:15,preset:id});
-  state.manLayers=3;state.tools.white=0;
+  state.manLayers=2;state.tools={...showcaseTools};
   return state;
 }
 export function houseDimensions(size,layers){

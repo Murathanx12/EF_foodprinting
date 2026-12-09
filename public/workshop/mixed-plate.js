@@ -97,9 +97,9 @@ export function mixedMesh(objects,bed,kind,tool=null) {
     if(base && isCad(o.design) && o.design.mesh){meshes.push(cadMesh(o.design,job,o.center,o.angle));continue;}
     const lines=base ? [] : job.surface.filter(l=>(kind==="icing" || kind===l.ink) && (tool===null || settings.tools[l.ink]===tool)).flatMap(l=>l.paths);
     if(!base && !lines.length)continue;
-    const region=(base?job.region:beadContours(lines)).map(r=>transform(r,o,bed));
+    const region=(base?job.region:beadContours(lines,job.icingWidth)).map(r=>transform(r,o,bed));
     const baseTop=job.bases.at(-1).z;
-    const raised=kind==="complete"&&job.surface.length?beadContours(job.surface.flatMap(l=>l.paths)).map(r=>transform(r,o,bed)):[];
+    const raised=kind==="complete"&&job.surface.length?beadContours(job.surface.flatMap(l=>l.paths),job.icingWidth).map(r=>transform(r,o,bed)):[];
     meshes.push(panelSTL({part:{h:bed.height},region,baseLayers:job.baseLayers},
       job.baseLayers,base?0:baseTop,base?baseTop:job.layers.at(-1).z,raised,job.layers.at(-1).z));
   }

@@ -1,6 +1,6 @@
 import {setupCamera} from "./camera.js";
-import {newDesign,cookieTemplates,distance,ring,placed,stampPaths,stroke,normalizeOutline,cookieFills,setCookieTemplate} from "./model.js";
-import {plan} from "./planner.js";
+import {newDesign,cookieTemplates,distance,ring,placed,stampPaths,stroke,materials,normalizeOutline,cookieFills,setCookieTemplate} from "./model.js";
+import {plan,icingOutline} from "./planner.js";
 import {flat,artwork,pathData} from "./render.js";
 import {readPhoto} from "./photo.js";
 import {drawnBoundary,smoothPath,traceDesign} from "./shape.js";
@@ -13,7 +13,7 @@ const fillIcons={full:'<rect x="3" y="6" width="30" height="20" rx="5" fill="cur
 let design=null,selectedFill=null,imageRequest=0,reading=false,uploading=false,retry=null;
 let photoMessage="",uploadMessage="",receiptName="";
 
-let draft=null,gesture=null,boundary=null,job,tool="draw",stamp="smile",icingUndo=[];
+let draft=null,gesture=null,boundary=null,job,tool="draw",stamp="smile",ink="red",icingUndo=[];
 const stampNames={smile:"Smile",button:"Button",heart:"Heart",star:"Star",line:"Icing wave"};
 for(const [id,name] of Object.entries(stampNames)){
   const b=document.createElement("button");b.dataset.stamp=id;b.title=name;b.setAttribute("aria-label",name);
@@ -28,7 +28,7 @@ for(const [id,name] of Object.entries(styles)){
 }
 for(const [id,name] of Object.entries(cookieFills)){
   const button=document.createElement("button");button.dataset.fill=id;
-  button.innerHTML='<svg viewBox="0 0 36 32" aria-hidden="true">'+fillIcons[id]+'</svg><span>'+(id==="stripes"?"Lines":name)+'</span>';
+  button.innerHTML='<svg viewBox="0 0 36 32" aria-hidden="true">'+fillIcons[id]+'</svg><span>'+(id==="full"?"Full with icing":id==="stripes"?"Lines":name)+'</span>';
   $("fill-options").append(button);
 }
 function showStyles(open){
@@ -45,6 +45,7 @@ function render(){
   $("stamps-row").hidden=tool!=="stamp";
   for(const b of $("tools").children)b.setAttribute("aria-pressed",String(b.dataset.tool===tool));
   for(const b of $("stamps").children)b.setAttribute("aria-pressed",String(b.dataset.stamp===stamp));
+  for(const b of $("icing-colors").children)b.setAttribute("aria-pressed",String(b.dataset.ink===ink));
   canvas.classList.toggle("editable",Boolean(draft)||(icing&&$("decorate").open));
   $("mat").classList.toggle("has-cookie",ready);
   $("empty-tray").hidden=ready;canvas.toggleAttribute("hidden",!ready&&!draft);
@@ -65,12 +66,13 @@ function render(){
     canvas.innerHTML=(boundary?'<path fill="#e8b279" d="'+pathData([boundary],true)+'"/>':'')+'<path d="'+pathData(draft)+'" fill="none" stroke="#97592e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><g id="gesture"></g>';
   }else if(ready){
     job=plan(design,"man");flat(canvas,job);
-    $("mat-size").textContent=Math.round(job.part.w)+" × "+Math.round(job.part.h)+" mm";
+    const scale=selectedFill==="full"&&design.parts.man.strokes.length?Math.min(1,120/job.part.h):1;
+    $("mat-size").textContent=Math.round(job.part.w*scale)+" × "+Math.round(job.part.h*scale)+" mm";
   }else canvas.replaceChildren();
   $("upload-status").textContent=t(uploadMessage)+(receiptName?" "+receiptName:"");
 }
 function resetEditor(){
-  draft=null;gesture=null;boundary=null;icingUndo=[];tool="draw";$("decorate").open=false;
+  draft=null;gesture=null;boundary=null;icingUndo=[];tool="draw";ink="red";$("decorate").open=false;
 }
 function photoStatus(message,state){
   photoMessage=message;$("photo-status").dataset.state=state;render();
@@ -97,6 +99,7 @@ $("fill-options").onclick=e=>{
   const id=e.target.closest("[data-fill]")?.dataset.fill;
   if(!design||reading||!id||selectedFill===id)return;
   selectedFill=id;design.parts.man.cookieFill=id;
+  if(id==="full"&&!design.parts.man.strokes.length)design.parts.man.strokes=icingOutline(design);
   photoMessage="Filling selected.";$("photo-status").dataset.state="success";
   clearReceipt();render();
 };
@@ -115,6 +118,7 @@ $("finish-outline").onclick=()=>{
   }catch(err){photoStatus(err.message,"error");}
 };
 $("decorate").ontoggle=render;
+$("icing-colors").onclick=e=>{const b=e.target.closest("[data-ink]");if(b){ink=b.dataset.ink;render();}};
 $("tools").onclick=e=>{const b=e.target.closest("[data-tool]");if(b){tool=b.dataset.tool;render();}};
 $("stamps").onclick=e=>{const b=e.target.closest("[data-stamp]");if(b){stamp=b.dataset.stamp;render();}};
 $("undo-icing").onclick=()=>{
@@ -130,7 +134,7 @@ canvas.onpointermove=e=>{
   if(!gesture||gesture.id!==e.pointerId)return;
   const p=localPoint(e);if(distance(p,gesture.points.at(-1))<.55||gesture.points.length>=2000)return;
   gesture.points.push(p);
-  $("gesture").innerHTML='<path d="'+pathData([gesture.points])+'" stroke="'+(draft?"#97592e":"#fff9e9")+'" stroke-width="3.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  $("gesture").innerHTML='<path d="'+pathData([gesture.points])+'" stroke="'+(draft?"#97592e":materials[ink])+'" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
 };
 canvas.onpointerup=e=>{
   if(!gesture||gesture.id!==e.pointerId)return;
@@ -142,7 +146,7 @@ canvas.onpointerup=e=>{
     :pts.every(point=>distance(point,pts[0])<1.3)?[ring(...pts[0],1.5)]:[smoothPath(pts)];
   const cfg=design.parts.man,old=cfg.strokes;
   if(old.length+paths.length>500){photoStatus("This piece is full. Undo a mark before adding another.","error");return;}
-  const strokes=old.concat(paths.map(path=>stroke("white",path)));
+  const strokes=old.concat(paths.map(path=>stroke(ink,path)));
   const probe=plan(design,"man",{settings:{...cfg,strokes}});
   if(JSON.stringify(probe.surface)===JSON.stringify(job.surface)){photoStatus("Place the icing inside the cookie.","error");return;}
   icingUndo.push(old.length);cfg.strokes=strokes;clearReceipt();photoStatus("","success");
@@ -158,6 +162,7 @@ async function importPhoto(file){
     const next=setCookieTemplate(newDesign(),"blank");
     next.outline=outline;next.shapeSource="picture";delete next.parts.man.preset;
     selectedFill=image.cookieFill||null;next.parts.man.cookieFill=selectedFill||"full";
+    if(selectedFill==="full")next.parts.man.strokes=icingOutline(next);
     resetEditor();design=next;showStyles(false);clearReceipt();
     photoMessage=selectedFill?"Photo added! Your filling is selected.":"Photo added! Choose a filling.";
     $("photo-status").dataset.state="success";

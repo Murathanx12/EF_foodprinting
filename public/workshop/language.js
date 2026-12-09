@@ -1,4 +1,5 @@
 const strings={
+ "Full with icing":["實心加糖霜","实心加糖霜"],
  "Take photo":["影相","拍照"],
  "Choose a photo":["揀相片","选择照片"],
  "Allow camera access to photograph your drawing.":["請允許使用相機，影低你幅畫。","请允许使用相机，拍下你的画。"],
