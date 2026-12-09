@@ -19,6 +19,11 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
     const settings=initialSettings(design),o=item(design,settings,"sample",[225,100],0,bed);
     if(!design.parts.man.strokes.length)assert.equal(settings.icing,0,"Undecorated workshop cookies use dough only");
     const code=completeCode([o],bed,offsets);
+    const single=item(design,{...settings,base:1},"one layer",[225,100],0,bed);
+    const singleCode=completeCode([single],bed,offsets);
+    assert.deepEqual(single.job.bases.map(l=>l.z),[2.5]);
+    assert.deepEqual(singleCode.match(/^; Z .* \| dough \| T0$/gm),["; Z 2.5 | dough | T0"]);
+    if(single.job.surface.length)assert(single.job.layers.slice(1).every(l=>l.z===3.5));
     assert.equal(o.job.bases.length,o.job.surface.length?2:3);assert.equal((code.match(/^G28$/gm)||[]).length,1);
     assert(!/^G4\b|^M(?:190|109|0|1)\b/m.test(code));assert(!/F180\b/.test(code));
     assert(code.includes("G1 F4200"));

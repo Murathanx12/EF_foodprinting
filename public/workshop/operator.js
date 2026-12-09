@@ -83,7 +83,7 @@ function syncSelected(){
     $("size").value=s.height===null?"original":[100,120,128,150].includes(s.height)?String(s.height):"custom";
     $("size").querySelector('option[value="original"]').textContent="Original size · "+round(cad?cadBounds(o.design).h:geometry({...o.design,houseLayers:s.base},s.id).h)+" mm";
     $("custom-label").hidden=$("size").value!=="custom";$("height").value=round(o.job.part.h);
-    $("base").min=cad?cadSettings(o.design).base:o.design.parts[s.id]?.cookieFill&&o.design.parts[s.id].cookieFill!=="full"?3:1;$("base").max=cad?Math.max(8,cadSettings(o.design).base):8;
+    $("base").min=cad?cadSettings(o.design).base:1;$("base").max=cad?Math.max(8,cadSettings(o.design).base):8;
     $("base").value=s.base;$("icing").value=s.icing;$("icing").disabled=cad;
     for(const ink of inks){$("tool-"+ink).value=s.tools[ink];$("tool-"+ink).disabled=cad&&ink!=="dough";}
     const cfg=cad?null:o.design.parts[s.id];
@@ -352,7 +352,8 @@ function wire(){
     const s=defaultSettings(old.design,e.target.value);s.tools={...old.settings.tools};
     replaceSelected(item(old.design,s,old.name,old.center,old.angle,bed));
   };
-  for(const id of ["size","base","icing","height"])$(id).onchange=updateGeometry;
+  for(const id of ["size","height"])$(id).onchange=updateGeometry;
+  for(const id of ["base","icing"])$(id).oninput=updateGeometry;
   $("selected").onchange=e=>select(Number(e.target.value));
   for(const id of ["center-x","center-y","rotation"])$(id).onchange=()=>{
     const v=$(id).valueAsNumber;

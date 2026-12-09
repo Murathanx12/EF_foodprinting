@@ -45,7 +45,6 @@ export function printJob(design, settings, bed) {
   if (!Number.isInteger(base) || base < 1 || base > 8 || !Number.isInteger(icing) || icing < 0 || icing > 8) {
     throw Error("Use 1–8 base layers and 0–8 icing layers.");
   }
-  if(design.parts[id]?.cookieFill && design.parts[id].cookieFill!=="full" && base<3)throw Error("Workshop cookies need at least three base layers.");
   if (!inks.every(k => Number.isInteger(tools?.[k]) && tools[k] >= 0 && tools[k] <= 3)) {
     throw Error("Choose a nozzle between T0 and T3 for every material.");
   }
