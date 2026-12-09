@@ -81,6 +81,17 @@ assert(traced.details.length>0,"Keep separate icing marks from a photo");
 const silhouette=traceDesign({gray:picture,w:96,h:88},128,{outlineOnly:true});
 assert.deepEqual(silhouette.outline,traced.outline,"Paper marks leave the outside cookie shape intact");
 assert.deepEqual(silhouette.details,[],"The visitor photo imports just the outline");
+// The higher-resolution photo importer must enclose small pen lifts before
+// computing the silhouette. A stroke-shaped ribbon cannot carry a filling.
+const interrupted=new Uint8Array(300*300).fill(255);
+for(let y=40;y<250;y++)for(let x=40;x<245;x++){
+  const border=y<45||y>=245||x<45||x>=240;
+  if(border&&!(x>=110&&x<118&&y<50))interrupted[y*300+x]=0;
+}
+const repaired=traceDesign({gray:interrupted,w:300,h:300},128,{outlineOnly:true}).outline;
+const repairedPoly=repaired.map(([X,Y])=>({X,Y}));
+const repairedBox=Math.max(...repaired.map(p=>p[0]))*Math.max(...repaired.map(p=>p[1]));
+assert(Math.abs(ClipperLib.Clipper.Area(repairedPoly))>.9*repairedBox,"Fill the enclosed paper across a broken outline");
 const photoDesign=newDesign();photoDesign.outline=traced.outline;validateDesign(photoDesign);meshCheck(panelSTL(plan(photoDesign,"man")),thickness(2));
 const s=newDesign();s.parts.man.patternInk="green";assert(plan(s,"man").surface.some(l=>l.ink==="green"));
 s.center=[0,0];const j=plan(s,"man");assert.throws(()=>gcode(j,j.bases[0],s),/plate center/);

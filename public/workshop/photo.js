@@ -48,7 +48,33 @@ function autoContrast(gray,w,h){
     const i=y*w+x,background=Math.max(1,edgeTone,paper[i]);
     normalized[i]=Math.min(255,Math.round(255*tones[i]/background));
   }
-  return {gray:normalized,w,h,threshold:Math.min(249,thresholdFor(normalized))};
+  return inkOnPaper(normalized,w,h);
+}
+function inkOnPaper(tones,w,h){
+  const strong=Math.min(246,thresholdFor(tones));
+  // Keep faint pencil where it continues a definite mark. Background texture
+  // alone must not become an outline when the paper is unevenly lit.
+  const weak=Math.min(249,Math.round(strong+.60*(255-strong)));
+  const seen=new Uint8Array(tones.length),queue=new Int32Array(tones.length);
+  const gray=new Uint8Array(tones.length).fill(255);
+  for(let i=0;i<tones.length;i++){
+    if(seen[i]||tones[i]>weak)continue;
+    let tail=1,touchesFrame=false,dark=0;
+    queue[0]=i;seen[i]=1;
+    for(let head=0;head<tail;head++){
+      const pos=queue[head],x=pos%w,y=Math.floor(pos/w);
+      if(x===2||x===w-3||y===2||y===h-3)touchesFrame=true;
+      if(tones[pos]<=strong)dark++;
+      // The source has a two-pixel white guard band.
+      for(const delta of [-w-1,-w,-w+1,-1,1,w-1,w,w+1]){
+        const next=pos+delta;
+        if(!seen[next]&&tones[next]<=weak){seen[next]=1;queue[tail++]=next;}
+      }
+    }
+    if(touchesFrame||dark<2||tail<5)continue;
+    for(let k=0;k<tail;k++)gray[queue[k]]=0;
+  }
+  return {gray,w,h,threshold:128};
 }
 export async function readPhoto(file){
   if(!file||file.size>12*1024*1024)throw Error("Choose an image smaller than 12 MB.");

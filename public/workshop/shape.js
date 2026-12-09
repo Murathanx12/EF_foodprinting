@@ -47,7 +47,40 @@ function exterior(mask,w,h) {
     }
   for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++)
     sealed[y*w+x]=Number(neighbors.every(([dx,dy])=>expanded[(y+dy)*w+x+dx]));
-  return smoothLoop(globalThis.FoodPaths.traceMask(sealed,w,h,{largest:true}).map(([x,y])=>[x,-y]));
+  const trace=(bits,width,height)=>globalThis.FoodPaths.traceMask(bits,width,height,{largest:true}).map(([x,y])=>[x,-y]);
+  const outer=trace(sealed,w,h);
+  const C=globalThis.ClipperLib;
+  const area=points=>Math.abs(C.Clipper.Area(points.map(([X,Y])=>({X,Y}))));
+  const originalArea=area(outer);
+  let ink=0,minX=w,minY=h,maxX=0,maxY=0;
+  for(let i=0;i<mask.length;i++)if(mask[i]){
+    const x=i%w,y=Math.floor(i/w);
+    ink++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+  }
+  if(originalArea>ink*1.8||originalArea>.6*(maxX-minX+1)*(maxY-minY+1))return smoothLoop(outer);
+
+  // A gap can leave only the ink ribbon inside the traced polygon. Expand
+  // the ink until the gap seals, trace the enclosed paper as well, then
+  // subtract the expansion. Start small to retain finger and leg openings.
+  const maxRadius=Math.min(12,Math.ceil(Math.min(w,h)*.04));
+  for(let r=3;r<=maxRadius;r+=2){
+    const pw=w+2*r,ph=h+2*r,padded=new Uint8Array(pw*ph);
+    const brush=[];
+    for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(dx*dx+dy*dy<=r*r)brush.push(dy*pw+dx);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(mask[y*w+x]){
+      const center=(y+r)*pw+x+r;
+      for(const step of brush)padded[center+step]=1;
+    }
+    const expanded=trace(padded,pw,ph).map(([x,y])=>({X:(x-r)*100,Y:(y-r)*100}));
+    const shrink=new C.ClipperOffset(2,12),loops=[];
+    if(!C.Clipper.Orientation(expanded))expanded.reverse();
+    shrink.AddPath(expanded,C.JoinType.jtRound,C.EndType.etClosedPolygon);
+    shrink.Execute(loops,-r*100);
+    loops.sort((a,b)=>Math.abs(C.Clipper.Area(b))-Math.abs(C.Clipper.Area(a)));
+    const filled=loops[0]?.map(p=>[p.X/100,p.Y/100]);
+    if(filled && area(filled)>Math.max(originalArea*1.6,ink*1.8))return smoothLoop(filled);
+  }
+  return smoothLoop(outer);
 }
 function joinPenLines(strokes) {
   const closed=[],loose=[];
