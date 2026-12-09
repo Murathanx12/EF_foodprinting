@@ -27,7 +27,23 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
     assert.equal(o.job.bases.length,o.job.surface.length?2:3);assert.equal((code.match(/^G28$/gm)||[]).length,1);
     assert(!/^G4\b|^M(?:190|109|0|1)\b/m.test(code));assert(!/F180\b/.test(code));
     assert(code.includes("G1 F4200"));
-    if(!o.job.surface.length){assert(!/^T[123]$/m.test(code));assert(code.endsWith("G28 X0\nM84\n"));}
+    if(!o.job.surface.length){
+      assert(!/^T[12]$/m.test(code));
+      assert(code.endsWith("T3\nG92 E0\nG1 X145 Y100 F7800\n; End with T3 selected.\n"));
+      let selected=null,virtualE=0,dispensed=0;
+      for(const line of singleCode.split("\n")){
+        if(/^T\d$/.test(line))selected=Number(line.slice(1));
+        if(line.startsWith("G1 X"))assert.equal(selected,line.includes(" E")?0:3);
+        const word=line.match(/\bE(-?[\d.]+)/);
+        if(word){
+          const next=Number(word[1]);if(line.startsWith("G1 X"))dispensed+=next-virtualE;
+          virtualE=next;
+        }
+      }
+      const length=single.job.bases[0].paths.reduce((total,path)=>total+path.slice(1).reduce((sum,p,i)=>
+        sum+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0),0);
+      assert(Math.abs(dispensed/1.004-length)<Math.max(1,length*.001),"Preserve one bead of dough across retraced edges");
+    }
     if(pattern!=="full"){assert(!o.job.surface.length);assert(o.job.region.length>1);}
     if(o.job.surface.length){
       assert.equal(settings.icing,1);assert.deepEqual(o.job.bases.map(l=>l.z),[2.5,4.8]);
@@ -64,6 +80,16 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
   }
 }
 const design=setCookieTemplate(newDesign(),"classic");
+const pattern=setCookieTemplate(newDesign(),"round");
+pattern.parts.man.cookieFill="waves";
+const pair=[[85,100],[177,100]].map(center=>item(pattern,{...initialSettings(pattern),height:70,base:1},"wave",center,0,bed));
+const batch=completeCode(pair,bed,offsets,2);
+let batchTool;
+for(const line of batch.split("\n")){
+  if(/^T\d$/.test(line))batchTool=Number(line.slice(1));
+  if(line.startsWith("G1 X"))assert.equal(batchTool,line.includes(" E")?0:2);
+}
+assert(batch.includes("G1 E")&&batch.endsWith("; End with T2 selected.\n"));
 const custom=initialSettings(design);
 custom.tools={dough:3,white:2,red:2,green:1};
 const shifted=item(design,custom,"aligned",[325,100],0,bed);

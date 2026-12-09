@@ -1,6 +1,6 @@
 import {newDesign,setCookieTemplate,geometry,materials} from "./model.js";
 import {plan} from "./planner.js";
-import {completeCode,reachableError,registerCenters,toolOffsets} from "./complete-code.js";
+import {completeCode,reachableError,registerCenters,toolOffsets,usesHeadLift} from "./complete-code.js";
 import {artwork,defs,pathData} from "./render.js";
 import {isCad,cadPart,cadBounds,cadSettings,cadCatalog} from "./cad-part.js";
 import {download} from "./files.js";
@@ -105,10 +105,10 @@ function handles(w,h){
 }
 function render(){
   const o=active(),sizing=drag?.mode==="resize"&&drag.factor!==undefined;
-  const iced=objects.some(piece=>piece.settings.profile==="iced-cookie");
-  $("spare-label").hidden=$("iced-setup").hidden=!iced;
+  const headLift=usesHeadLift(objects);
+  $("spare-label").hidden=$("iced-setup").hidden=!headLift;
   $("iced-setup").textContent="Keep T"+spare+" empty and preselect it for homing. Prime loaded syringes and set heat at the panel.";
-  const conflict=iced&&objects.some(piece=>piece.job.layers.some(layer=>piece.settings.tools[layer.ink]===spare));
+  const conflict=headLift&&objects.some(piece=>piece.job.layers.some(layer=>piece.settings.tools[layer.ink]===spare));
   const issue=draftError||(!validOffsets(offsets)?"Enter an X and Y offset for every nozzle.":"")||
     (conflict?"T"+spare+" is assigned material. Choose a different empty travel nozzle.":"")||
     objectError(objects,bed)||reachableError(objects,bed,offsets);

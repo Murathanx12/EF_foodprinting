@@ -64,7 +64,7 @@ export function printJob(design, settings, bed) {
   // Scale artwork together with its silhouette, while a deposited bead retains its real width.
   const strokes = cfg.strokes.map(s => ({...s,points:s.points.map(([x,y]) => [x*w/original.w,y*h/original.h])}));
   const iced=settings.profile==="iced-cookie" && id==="man" && cfg.cookieFill==="full";
-  const job = plan(design,id,{part,baseLayers:base,icedCookie:iced,settings:{...cfg,strokes,spacing:cfg.spacing*scale}});
+  const job = plan(design,id,{part,baseLayers:base,icedCookie:id==="man"&&cfg.cookieFill==="full",settings:{...cfg,strokes,spacing:cfg.spacing*scale}});
   if (!job.bases.every(layer => layer.paths.length)) throw Error("The selected piece is too narrow for a 3.3 mm bead.");
   const finish = Array.from({length:icing},(_,i) =>
     job.surface.map(layer => ({...layer,z:iced?thickness(base)+i+1:thickness(base+i+1),...(iced?{flowScale:((2.6-1+Math.PI/4)/(Math.PI*1.5**2))/1.004}:{})}))).flat();
