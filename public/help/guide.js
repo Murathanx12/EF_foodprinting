@@ -48,6 +48,7 @@ function choose(next, updateURL) {
   document.title = copy.title + " | ElevateFoods";
   heading.textContent = copy.title;
   back.textContent = copy.back;
+  back.href = next === "en" ? "/?lang=en" : "/";
   detailsHeading.textContent = copy.heading;
   summary.textContent = copy.summary;
   audioInfo.textContent = copy.audio;

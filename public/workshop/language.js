@@ -1,4 +1,5 @@
 const strings={
+ "Start for the next visitor":["畀下一位重新開始","让下一位重新开始"],
  "Full with icing":["實心加糖霜","实心加糖霜"],
  "Take photo":["影相","拍照"],
  "Choose a photo":["揀相片","选择照片"],

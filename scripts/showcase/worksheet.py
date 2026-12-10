@@ -40,6 +40,9 @@ def shape_icon(cx, cy, kind):
 
 
 COPY = {
+    "zh-Hant": ("我的薑餅人", "請用深色筆畫出薑餅人的外形，並把線條的兩端連起來。",
+                "①  畫出你的薑餅人", "暱稱", "②  選一款圖案，把對應的圓圈塗黑。",
+                ("實心", "蜂巢", "波浪", "直線"), "拍下整張工作紙，然後在網站按「加相片」。"),
     "yue": ("我嘅薑餅人", "用深色筆畫薑餅人嘅外形，將兩端連埋。",
             "①  畫個薑餅人", "花名", "②  揀一款，填黑下面一個圓圈。",
             ("實心", "蜂巢", "波浪", "直線"), "影低成張紙，喺網站撳「加相片」。"),
@@ -79,14 +82,16 @@ def artwork(language="yue"):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--png",type=Path)
-    p.add_argument("--language",choices=COPY,default="yue")
+    p.add_argument("--output",type=Path)
+    p.add_argument("--language",choices=COPY,default="zh-Hant")
     args=p.parse_args()
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="msedge")
         page=browser.new_page(viewport={"width":1000,"height":1415},device_scale_factor=1)
         page.set_content('<meta charset="utf-8"><style>@page{size:A4;margin:0}*{margin:0}html{-webkit-print-color-adjust:exact}</style>'+artwork(args.language))
         page.evaluate("document.fonts.ready")
-        out=ROOT/"public/downloads"/("worksheet.en.pdf" if args.language=="en" else "worksheet.pdf")
+        suffix={"en":".en","zh-Hant":"","yue":".yue"}[args.language]
+        out=args.output or ROOT/"public/downloads"/f"worksheet{suffix}.pdf"
         page.pdf(path=str(out),prefer_css_page_size=True,print_background=True)
         if args.png:
             page.locator("svg").evaluate("s=>{s.style.width='1000px';s.style.height='1414px'}")

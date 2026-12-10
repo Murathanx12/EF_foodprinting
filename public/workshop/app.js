@@ -37,6 +37,7 @@ function showStyles(open){
 }
 function render(){
   const ready=Boolean(design)&&!draft;
+  $("next-visitor").hidden=!receiptName||uploading||reading||Boolean(draft);
   const icing=ready&&selectedFill==="full";
   $("drawing-actions").hidden=!draft;$("tray-actions").hidden=Boolean(draft);
   $("finish-outline").disabled=!draft?.length;$("undo-outline").disabled=!draft?.length;

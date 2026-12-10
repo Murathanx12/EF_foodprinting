@@ -73,7 +73,11 @@ def verify(browser, url):
         expect(page.locator("#photo-status")).to_have_text(
             "Filling selected." if page is phone else "填充样式选好啦！")
     assert len(tablet.request.get(url + "/api/designs").json()["designs"]) == 2
-    phone.reload()
+    phone.click("#next-visitor")
+    expect(phone.locator("html")).to_have_attribute("lang", "yue-Hant-HK")
+    expect(phone.locator("#visitor-name")).to_have_value("")
+    expect(phone.locator("#upload-status")).to_be_empty()
+    phone.select_option("#language", "en")
     expect(phone.locator("#empty-tray")).to_be_visible()
     expect(phone.locator("#canvas .cookie-shadow")).to_have_count(0)
     verify_drawing(phone)
