@@ -1,10 +1,11 @@
 import {setupCamera} from "./camera.js";
+import {downloadCookiePNG,exportStem} from "./exports.js";
 import {newDesign,cookieTemplates,distance,ring,placed,stampPaths,stroke,materials,normalizeOutline,cookieFills,setCookieTemplate} from "./model.js";
 import {plan,icingOutline} from "./planner.js";
 import {flat,artwork,pathData} from "./render.js";
 import {readPhoto} from "./photo.js";
 import {drawnBoundary,smoothPath,traceDesign} from "./shape.js";
-import {t,localize,language,setLanguage} from "./language.js";
+import {t,localize,language,setLanguage,updateLanguageURL,messageKey} from "./language.js";
 
 const $=id=>document.getElementById(id);
 const canvas=$("canvas");
@@ -12,6 +13,7 @@ const styles=cookieTemplates;
 const fillIcons={full:'<rect x="3" y="6" width="30" height="20" rx="5" fill="currentColor"/>',honey:'<path d="m7 8 6-3 6 3v7l-6 3-6-3zm12 0 6-3 6 3v7l-6 3-6-3zm-6 10 6-3 6 3v7l-6 3-6-3z"/>',waves:'<path d="M2 9q4-5 8 0t8 0 8 0 8 0M2 16q4-5 8 0t8 0 8 0 8 0M2 23q4-5 8 0t8 0 8 0 8 0"/>',stripes:'<path d="M3 19 16 6M6 26 26 6M16 26 33 9M25 26 33 18"/>'};
 let design=null,selectedFill=null,imageRequest=0,reading=false,uploading=false,retry=null;
 let photoMessage="",uploadMessage="",receiptName="";
+let receiptId="";
 
 let draft=null,gesture=null,boundary=null,job,tool="draw",stamp="smile",ink="red",icingUndo=[];
 const stampNames={smile:"Smile",button:"Button",heart:"Heart",star:"Star",line:"Icing wave"};
@@ -38,6 +40,7 @@ function showStyles(open){
 function render(){
   const ready=Boolean(design)&&!draft;
   $("next-visitor").hidden=!receiptName||uploading||reading||Boolean(draft);
+  $("visitor-png").hidden=$("next-visitor").hidden;
   const icing=ready&&selectedFill==="full";
   $("drawing-actions").hidden=!draft;$("tray-actions").hidden=Boolean(draft);
   $("finish-outline").disabled=!draft?.length;$("undo-outline").disabled=!draft?.length;
@@ -70,7 +73,7 @@ function render(){
     const scale=selectedFill==="full"&&design.parts.man.strokes.length?Math.min(1,120/job.part.h):1;
     $("mat-size").textContent=Math.round(job.part.w*scale)+" × "+Math.round(job.part.h*scale)+" mm";
   }else canvas.replaceChildren();
-  $("upload-status").textContent=t(uploadMessage)+(receiptName?" "+receiptName:"");
+  $("upload-status").textContent=t(uploadMessage)+(receiptName?" "+receiptName+" · "+receiptId.slice(0,8):"");
 }
 function resetEditor(){
   draft=null;gesture=null;boundary=null;icingUndo=[];tool="draw";ink="red";$("decorate").open=false;
@@ -78,14 +81,16 @@ function resetEditor(){
 function photoStatus(message,state){
   photoMessage=message;$("photo-status").dataset.state=state;render();
 }
-function clearReceipt(){uploadMessage="";receiptName="";}
+function clearReceipt(){uploadMessage="";receiptName="";receiptId="";}
 function localizeVisitor(){
   $("language").value=language();localize();
-  $("studio-guide").href=language()==="en"?"/help/?lang=en":"/help/?lang=yue";
+  document.title=t("Gingerbread Studio")+" | elevatefoods";
+  $("studio-guide").href="/help/?lang="+language();
+  document.querySelector(".brand").href="/?lang="+language();
   document.querySelector(".worksheet-link").href=language()==="en"?"/downloads/worksheet.en.pdf":"/downloads/worksheet.pdf";
   render();
 }
-$("language").onchange=e=>{setLanguage(e.target.value);localizeVisitor();};
+$("language").onchange=e=>{setLanguage(e.target.value);updateLanguageURL();localizeVisitor();};
 $("choose-template").onclick=()=>showStyles($("presets").hidden);
 $("presets").onclick=e=>{
   const id=e.target.closest("[data-preset]")?.dataset.preset;
@@ -116,7 +121,7 @@ $("finish-outline").onclick=()=>{
     const next=setCookieTemplate(newDesign(),"blank");
     next.outline=normalizeOutline(boundary,{largest:true});next.shapeSource="draw";delete next.parts.man.preset;
     resetEditor();design=next;selectedFill=null;clearReceipt();photoStatus("Your shape is ready. Choose a filling.","success");
-  }catch(err){photoStatus(err.message,"error");}
+  }catch(err){photoStatus(messageKey(err.message,"Draw one clear outline without crossing its edges."),"error");}
 };
 $("decorate").ontoggle=render;
 $("icing-colors").onclick=e=>{const b=e.target.closest("[data-ink]");if(b){ink=b.dataset.ink;render();}};
@@ -169,7 +174,7 @@ async function importPhoto(file){
     $("photo-status").dataset.state="success";
   }catch(err){
     if(request!==imageRequest)return;
-    photoMessage=err.message;$("photo-status").dataset.state="error";
+    photoMessage=messageKey(err.message,"Try a picture with a visible drawing.");$("photo-status").dataset.state="error";
   }finally{if(request===imageRequest){reading=false;render();}}
 }
 $("image-file").onchange=e=>{
@@ -177,6 +182,11 @@ $("image-file").onchange=e=>{
 };
 setupCamera(importPhoto);
 $("cancel-name").onclick=()=>$("name-dialog").close();
+$("visitor-png").onclick=async()=>{
+  if(!receiptId||!job)return;
+  try{await downloadCookiePNG(job,exportStem(receiptName,design,"man",job,receiptId));}
+  catch{uploadMessage="Could not download the picture. Try again.";render();}
+};
 $("submit-design").onclick=()=>{
   if(!selectedFill||reading||uploading)return;
   $("name-dialog").showModal();$("visitor-name").focus();
@@ -191,9 +201,11 @@ $("name-form").onsubmit=async e=>{
   $("name-dialog").close();uploading=true;uploadMessage="Uploading…";receiptName="";render();
   try{
     const response=await fetch("/api/designs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,design:payload,submissionId:retry.id})});
-    if(!response.ok||!(await response.json()).id)throw Error();
+    if(!response.ok)throw Error();
+    const {id}=await response.json();
+    if(!/^[a-f0-9]{24}$/.test(id))throw Error();
     if(submitted===JSON.stringify(design)){
-      uploadMessage="Your cookie is on the print bench!";receiptName=name;
+      uploadMessage="Your cookie is on the print bench!";receiptName=name;receiptId=id;
     }else uploadMessage="Earlier design uploaded. Upload your latest changes.";
   }catch{uploadMessage="Could not send your cookie. Please try again.";}
   finally{uploading=false;render();}

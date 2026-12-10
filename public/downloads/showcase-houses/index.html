@@ -1,21 +1,21 @@
 <!doctype html>
-<html lang="yue-Hant-HK">
+<html lang="zh-Hant-HK">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#65263a"><meta name="robots" content="noindex">
-<title>薑餅屋打印盤 · ElevateFoods</title>
+<title>薑餅屋打印盤 · elevatefoods</title>
 <link rel="icon" href="/workshop/brand/favicon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#fbf7ef;color:#302922;font:17px/1.65 system-ui,"Microsoft JhengHei",sans-serif}main,nav{max-width:1050px;margin:auto;padding:24px}header{border-bottom:1px solid #dbd1c6}nav,.links{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}nav{justify-content:space-between}nav img{width:26px;vertical-align:middle;margin-right:8px}a{color:#632239;text-underline-offset:.22em}h1{font-size:clamp(36px,6vw,62px);line-height:1.16;margin:24px 0 14px}h2{font-size:28px;margin:0}p{max-width:68ch}.kit{display:grid;grid-template-columns:minmax(200px,1fr) 1fr;gap:28px;margin:36px 0;padding:24px 0;border-top:1px solid #dbd1c6;align-items:center}.kit img{width:100%;border-radius:12px}.primary{background:#632239;color:white;border-radius:7px;padding:10px 15px;text-decoration:none;font-weight:700}.links{gap:13px}summary{cursor:pointer;color:#632239}footer{color:#65594d;font-size:14px;margin-top:30px}li{margin:.4rem 0}@media(max-width:680px){main,nav{padding:18px}.kit{grid-template-columns:1fr;gap:12px}.kit img{max-height:270px;object-fit:contain}.links{align-items:flex-start}}
 </style><link rel="stylesheet" href="/workshop/brand.css"></head>
-<body><header class="workshop-masthead"><nav><strong><img class="company-wordmark" src="/workshop/brand/elevatefoods-white.png" width="468" height="50" alt="ElevateFoods"></strong><a href="/operator.html">返回打印工作台</a></nav></header>
-<main><h1>拼一間薑餅屋</h1>
-<p>每間屋有兩塊山牆、兩塊側牆同兩塊屋頂。全部用同一款麵糰打印，窗框、磚紋同屋瓦都凸起一層。冷卻之後，用忌廉黏合。</p>
-<section id="display" class="kit"><img src="display.webp" alt="展示屋模型效果圖，可以見到拱門、圓窗同波浪屋瓦"><div><h2>展覽用大屋</h2><p>一盤有齊一間屋嘅六塊餅。砌好後連屋簷約闊 13.3、深 11.8、高 9.6 厘米。</p>
-<div class="links"><a class="primary" href="display-T1.gcode" download>下載完整 T1 G-code</a><a href="display.stl" download>下載六塊餅嘅 STL</a><a href="/operator.html?showcasePlate=display">喺工作台調位</a><a href="display.3mf" download>PrusaSlicer 工程檔</a></div></div></section>
-<section id="family" class="kit"><img src="family.webp" alt="家庭用小屋模型效果圖，可以見到細拱門、窗框同兩行屋瓦"><div><h2>家庭小屋</h2><p>每盤印六塊餅，啱啱好砌一間小屋。砌好後連屋簷約闊 5.1、深 4.5、高 4.3 厘米。想整五間，就印五盤。</p>
-<div class="links"><a class="primary" href="family-T1.gcode" download>下載完整 T1 G-code</a><a href="family.stl" download>下載六塊餅嘅 STL</a><a href="/operator.html?showcasePlate=family">喺工作台調位</a><a href="family.3mf" download>PrusaSlicer 工程檔</a></div></div></section>
-<h2>點樣砌？</h2><ol><li>等餅塊完全冷卻，將有拱門嗰塊放喺前面。</li><li>喺側牆兩條直邊唧忌廉。將兩塊側牆夾喺前後山牆中間，扶穩四幅牆，等忌廉固定。</li><li>喺山牆斜邊唧忌廉，蓋上兩邊屋頂。最後喺屋脊唧一行忌廉，等接口固定。</li></ol>
-<details><summary>打印用料同工作台設定</summary><p>呢兩個檔案用 450 × 200 毫米食物打印盤、T1 同 3 毫米唧嘴。頭兩層係餅底（Z 2.5、4.8 毫米），第三層係同色凸紋（Z 7.1 毫米）。檔案會一次過完成整盤；溫度喺機身面板設定。尺寸按模型計算，烘製後嘅收縮同忌廉接合要靠實物試砌確認。</p></details>
-<details><summary>舊款薑餅屋</summary><p><a href="/downloads/slot-house-v2/">改良插榫屋</a> · <a href="/downloads/slot-house/">第一代插榫屋</a></p></details>
-<footer>ElevateFoods · 薑餅打印工作台</footer></main></body></html>
+<body><header class="workshop-masthead"><nav><strong><img class="company-wordmark" src="/workshop/brand/elevatefoods-white.png" width="468" height="50" alt="elevatefoods"></strong><a href="/operator.html">Back to the print bench</a><select id="bench-language" aria-label="Language"><option value="zh-Hant-HK" lang="zh-Hant-HK">繁體中文</option><option value="en" lang="en">English</option></select></nav></header>
+<main><h1>Build a gingerbread house</h1>
+<p>Each house has two gables, two side walls and two roof panels. The same dough forms the raised window frames, brickwork and roof tiles. Let the panels cool, then join them with cream.</p>
+<section id="display" class="kit"><img src="display.webp" alt="Display house model with an arched doorway, round window and wavy roof tiles"><div><h2>Display house</h2><p>One tray holds all six panels. The model measures approximately 13.3 cm wide, 11.8 cm deep and 9.6 cm tall, including the eaves.</p>
+<div class="links"><a class="primary" href="display-T1.gcode" download>Download complete T1 G-code</a><a href="display.stl" download>Download the six-panel STL</a><a href="/operator.html?showcasePlate=display">Adjust placement on the bench</a><a href="display.3mf" download>PrusaSlicer project</a></div></div></section>
+<section id="family" class="kit"><img src="family.webp" alt="Family house model with a small arch, window frames and two rows of tiles"><div><h2>Family house</h2><p>Each tray makes one six-panel house. The model, including the eaves, is approximately 5.1 cm wide, 4.5 cm deep and 4.3 cm tall. Print five trays for five houses.</p>
+<div class="links"><a class="primary" href="family-T1.gcode" download>Download complete T1 G-code</a><a href="family.stl" download>Download the six-panel STL</a><a href="/operator.html?showcasePlate=family">Adjust placement on the bench</a><a href="family.3mf" download>PrusaSlicer project</a></div></div></section>
+<h2>Assembling the house</h2><ol><li>Let the panels cool completely. Place the gable with the arched doorway at the front.</li><li>Pipe cream along the two upright edges of each side wall. Fit both walls between the gables and hold the four walls steady until the joints set.</li><li>Pipe cream along the sloping gable edges. Fit both roof panels and pipe a line of cream along the ridge. Leave the joints to set.</li></ol>
+<details><summary>Materials and printer settings</summary><p>Both files use a 450 × 200 mm food printer bed, T1 dough and a 3 mm nozzle. Two base layers end at Z2.5 and Z4.8 mm. A third layer adds relief at Z7.1 mm. Each file prints a complete tray. Set temperature on the machine panel. Model dimensions still need a bake and assembly check for shrinkage and cream joint fit.</p></details>
+<details><summary>Earlier house designs</summary><p><a href="/downloads/slot-house-v2/">Revised interlocking house</a> · <a href="/downloads/slot-house/">Original interlocking house</a></p></details>
+<footer>elevatefoods · Gingerbread print bench</footer></main><script type="module">import {setupPageLanguage} from "/workshop/bench-language.js"; setupPageLanguage(()=>{}, "Build a gingerbread house", "zh-Hant-HK");</script></body></html>

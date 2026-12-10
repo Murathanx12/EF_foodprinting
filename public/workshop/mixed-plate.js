@@ -6,10 +6,11 @@ import {isCad,cadPart,cadSettings,cadMesh} from "./cad-part.js";
 
 export const maxObjects=48;
 export const partName=o=>isCad(o.design)?o.design.name:pieces[o.settings.id];
-export function item(design,settings,name,center,angle,bed) {
+export function item(design,settings,name,center,angle,bed,designId) {
   if (!Array.isArray(center)||center.length!==2||!center.every(Number.isFinite)) throw Error("Enter both center coordinates.");
   if (!Number.isFinite(angle)) throw Error("Enter a rotation in degrees.");
-  return {design,settings:structuredClone(settings),name:String(name||pieces[settings.id]).slice(0,120),
+  const id=/^[a-f0-9]{24,32}$/.test(designId || "")?designId:crypto.randomUUID().replaceAll("-","");
+  return {design,designId:id,settings:structuredClone(settings),name:String(name||pieces[settings.id]).slice(0,120),
     center:[...center],angle:angle%360,job:printJob(design,settings,bed)};
 }
 // Counterclockwise rotation is measured in machine XY. The source design has Y down.
@@ -107,10 +108,10 @@ export function mixedMesh(objects,bed,kind,tool=null) {
 }
 export function writePlate(objects,nozzleSetup) {
   const designs=[],ids=new Map();
-  const records=objects.map(({design,settings,name,center,angle})=>{
+  const records=objects.map(({design,designId,settings,name,center,angle})=>{
     const key=JSON.stringify(design);
     if(!ids.has(key)){ids.set(key,designs.length);designs.push(design);}
-    return {design:ids.get(key),settings,name,center,angle};
+    return {design:ids.get(key),designId,settings,name,center,angle};
   });
   return JSON.stringify({format:"elevate-food-plate-v2",designs,objects:records,nozzleSetup});
 }
@@ -125,7 +126,7 @@ export function readPlate(data,bed,name) {
     const designs=data.designs.map(d=>isCad(d)?cadPart(d):validateDesign(d));
     const objects=data.objects.map(o=>{
       if(!Number.isInteger(o?.design)||!designs[o.design]||!o.settings)throw Error("An object has an invalid design reference.");
-      return item(designs[o.design],o.settings,o.name,o.center,o.angle,bed);
+      return item(designs[o.design],o.settings,o.name,o.center,o.angle,bed,o.designId);
     });
     const error=objectError(objects,bed);if(error)throw Error(error);
     return objects;

@@ -4,12 +4,16 @@ import {completeCode,reachableError,registerCenters,toolOffsets,usesHeadLift} fr
 import {artwork,defs,pathData} from "./render.js";
 import {isCad,cadPart,cadBounds,cadSettings,cadCatalog} from "./cad-part.js";
 import {download} from "./files.js";
+import {downloadCookiePNG,exportFilename,exportStem} from "./exports.js";
 import {initialSettings,inks,pieces,printJob,readBed} from "./plate.js";
 import {arrangeObjects,item,maxObjects,mixedMesh,objectError,partName,placeNew,readPlate,transform,writePlate} from "./mixed-plate.js";
 
+import {language, t as translate} from "./language.js";
+import {benchMessage, setupPageLanguage} from "./bench-language.js";
+
 const $=id=>document.getElementById(id);
-const option=(label,value)=>new Option(label,value);
-const exportIds=["stl","food","save"];
+const option=(label,value)=>new Option(translate(label),value);
+const exportIds=["stl","food","save","operator-png"];
 const templates={classic:"Classic baker",sweet:"Sweetheart",blank:"Blank cookie",round:"Round cake",star:"Star",cookieTree:"Christmas tree cookie",tree:"Village tree",house:"Legacy display house",mini:"Legacy mini house","slot-house":"Legacy interlocking house"};
 const inkLabels={dough:"Cookie base",white:"White icing (earlier designs)",green:"Green icing",red:"Red icing"};
 let objects=[],selected=-1,bed,ini,drag=null,draftError="",pickRequest=0;
@@ -39,7 +43,37 @@ function makeCad(design){
   return item(design,cadSettings(design),design.name,[bed.width/2,bed.height/2],angle,bed);
 }
 const round=n=>Number(n.toFixed(2));
-function msg(id,text="",error=false){$(id).textContent=text;$(id).classList.toggle("error",error);}
+const statuses=new Map();
+function msg(id,text="",error=false){
+  statuses.set(id,{text,error});
+  $(id).textContent=benchMessage(text,error);
+  $(id).classList.toggle("error",error);
+}
+function selectedLabel(v,i){
+  const raw=benchName(v),known=!records.has(v.designId)&&(Object.values(templates).includes(raw)||isCad(v.design));
+  return (i+1)+". "+(known?translate(raw):raw)+(isCad(v.design)?"":" · "+translate(partName(v)));
+}
+function updateSizeLabel(){
+  const o=active(),entry=$("size").querySelector('option[value="original"]');
+  if(!o){entry.textContent=translate("Original size");return;}
+  const height=isCad(o.design)?cadBounds(o.design).h:geometry({...o.design,houseLayers:o.settings.base},o.settings.id).h;
+  entry.textContent=translate("Original size")+" · "+round(height)+" mm";
+}
+function localizeBench(){
+  if(!bed)return;
+  for(const id of ["new-template","template"])for(const entry of $(id).options){
+    if(templates[entry.value])entry.text=translate(templates[entry.value]);
+  }
+  for(const id of ["new-piece","piece"])for(const entry of $(id).options){
+    if(pieces[entry.value])entry.text=translate(pieces[entry.value]);
+  }
+  for(const [i,entry] of Array.from($("selected").options).entries())if(objects[i])entry.text=selectedLabel(objects[i],i);
+  for(const el of document.querySelectorAll("[data-ink-label]"))el.textContent=translate(inkLabels[el.dataset.inkLabel]);
+  updateSizeLabel();
+  for(const [id,{text,error}] of statuses)msg(id,text,error);
+  showCadPreview();
+  render();
+}
 function defaultSettings(design,id){
   const settings=initialSettings(design,id);
   if(id==="tree")settings.height=100;
@@ -65,7 +99,7 @@ function select(i){selected=i;syncSelected();}
 function syncSelected(){
   draftError="";const o=active();
   for(const id of ["selected","piece","center-x","center-y","rotation","height","size","base","icing","arrange","copies","apply-count","add-copy","remove-copy",...inks.map(k=>"tool-"+k)])$(id).disabled=!o;
-  $("selected").replaceChildren(...objects.map((v,i)=>option((i+1)+". "+benchName(v)+(isCad(v.design)?"":" · "+partName(v)),String(i))));
+  $("selected").replaceChildren(...objects.map((v,i)=>new Option(selectedLabel(v,i),String(i))));
   $("selected").value=String(selected);
   if(o){
     const s=o.settings;
@@ -81,7 +115,7 @@ function syncSelected(){
       $("piece").value=index<0?"saved":String(index);
     }else $("piece").value=s.id;
     $("size").value=s.height===null?"original":[100,120,128,150].includes(s.height)?String(s.height):"custom";
-    $("size").querySelector('option[value="original"]').textContent="Original size · "+round(cad?cadBounds(o.design).h:geometry({...o.design,houseLayers:s.base},s.id).h)+" mm";
+    updateSizeLabel();
     $("custom-label").hidden=$("size").value!=="custom";$("height").value=round(o.job.part.h);
     $("base").min=cad?cadSettings(o.design).base:1;$("base").max=cad?Math.max(8,cadSettings(o.design).base):8;
     $("base").value=s.base;$("icing").value=s.icing;$("icing").disabled=cad;
@@ -90,7 +124,7 @@ function syncSelected(){
     $("icing").disabled=cad||Boolean(cfg?.cookieFill&&(cfg.cookieFill!=="full"||!cfg.strokes.length&&cfg.pattern==="plain"));
     $("bench-spacing").hidden=!cfg?.cookieFill||cfg.cookieFill==="full";if(cfg)$("spacing").value=cfg.spacing;
     for(const k of inks)$("tool-"+k).closest("label").hidden=!o.job.layers.some(l=>l.ink===k);
-  }else{$("summary").textContent="The plate is empty";$("template").selectedIndex=-1;}
+  }else{$("summary").textContent=translate("The plate is empty");$("template").selectedIndex=-1;}
   msg("export-status");msg("design-status");render();
 }
 const grid='<defs><pattern id="plate-grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#729798" stroke-width=".48"/></pattern></defs><rect width="100%" height="100%" fill="url(#plate-grid)"/>';
@@ -107,7 +141,7 @@ function render(){
   const o=active(),sizing=drag?.mode==="resize"&&drag.factor!==undefined;
   const headLift=usesHeadLift(objects);
   $("spare-label").hidden=$("iced-setup").hidden=!headLift;
-  $("iced-setup").textContent="Keep T"+spare+" empty and preselect it for homing. Prime loaded syringes and set heat at the panel.";
+  $("iced-setup").textContent=language()!=="en"?"請保持 T"+spare+" 為空，並在歸零前選取。請先在機器面板預擠已裝料的針筒並設定溫度。":"Keep T"+spare+" empty and preselect it for homing. Prime loaded syringes and set heat at the panel.";
   const conflict=headLift&&objects.some(piece=>piece.job.layers.some(layer=>piece.settings.tools[layer.ink]===spare));
   const issue=draftError||(!validOffsets(offsets)?"Enter an X and Y offset for every nozzle.":"")||
     (conflict?"T"+spare+" is assigned material. Choose a different empty travel nozzle.":"")||
@@ -125,6 +159,10 @@ function render(){
     const w=o.job.part.w*(sizing?drag.factor:1),h=o.job.part.h*(sizing?drag.factor:1);
     $("summary").textContent=objects.length+(objects.length===1?" piece":" pieces")+" · Selected piece "+round(w)+" × "+round(h)+" mm"+(isCad(o.design)?" · "+round(o.design.thickness)+" mm thick":"");
     if(o.settings.profile==="iced-cookie")$("summary").textContent+=" · "+o.job.baseLayers+" dough + "+o.job.icingCount+" icing · "+round(o.job.layers.at(-1).z)+" mm thick";
+    if(language()!=="en"){
+      $("summary").textContent=objects.length+" 個組件 · 所選組件 "+round(w)+" × "+round(h)+" mm"+(isCad(o.design)?" · 厚 "+round(o.design.thickness)+" mm":"");
+      if(o.settings.profile==="iced-cookie")$("summary").textContent+=" · 餅底 "+o.job.baseLayers+" 層 + 糖霜 "+o.job.icingCount+" 層 · 厚 "+round(o.job.layers.at(-1).z)+" mm";
+    }
     $("center-x").value=round(o.center[0]);$("center-y").value=round(o.center[1]);$("rotation").value=round(o.angle);
   }else{for(const id of ["center-x","center-y","rotation"])$(id).value="";}
   msg("layout-status",sizing?"Release to apply the new size.":issue||"All pieces fit within the printable area.",Boolean(issue)&&Boolean(objects.length));
@@ -216,6 +254,12 @@ async function getRecord(id){
   if(!fullRecords.has(id))fullRecords.set(id,await fetchDesign("?id="+id));
   return fullRecords.get(id);
 }
+async function uploadedPiece(token){
+  const full=await getRecord(token);
+  const piece=readPlate(full.design,bed,full.name)[0];
+  piece.designId=full.id;
+  return piece;
+}
 async function loadGallery(more=false){
   if(more&&nextPage===null)return;
   const seq=++galleryRequest;
@@ -240,12 +284,13 @@ function drawGallery(){
     for(const token of listing){
       const record=records.get(token),b=document.createElement("button"),title=document.createElement("strong");
       b.type="button";title.textContent=record.name||"Gingerbread";b.append(title);b.dataset.upload=token;
+      const reference=document.createElement("small");reference.textContent=token.slice(0,8);b.append(reference);
       const j=record.job,svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
       svg.setAttribute("viewBox",[-5,-5,j.part.w+10,j.part.h+10].join(" "));svg.setAttribute("aria-hidden","true");
       svg.innerHTML=artwork(j,id+token);b.append(svg);b.setAttribute("aria-pressed",String(chosenUpload===token&&id==="pick-grid"));
       b.onclick=async()=>{
         if(id==="pick-grid"){chosenUpload=token;drawGallery();}
-        else{const req=++pickRequest;try{const full=await getRecord(token);if(req!==pickRequest)return;replaceSelected(readPlate(full.design,bed,full.name)[0]);msg("inbox-status",full.name);}catch(e){msg("inbox-status",e.message,true);}}
+        else{const req=++pickRequest;try{const piece=await uploadedPiece(token);if(req!==pickRequest)return;replaceSelected(piece);msg("inbox-status",piece.name+" · "+token.slice(0,8));}catch(e){msg("inbox-status",e.message,true);}}
       };
       wrap.append(b);
     }
@@ -270,7 +315,7 @@ function showCadPreview(){
   svg.setAttribute("viewBox",[-5,-5,w+10,h+10].join(" "));
   const rings=part.loops.map(loop=>loop.map(([x,y])=>[x-x0,y1-y]));
   svg.innerHTML='<path d="'+pathData(rings,true)+'" fill="#ce945d" fill-rule="evenodd" stroke="#804b2b" stroke-width=".75"/>';
-  $("cad-picker-size").textContent=round(w)+" × "+round(h)+" × "+round(part.thickness)+" mm · "+cadSettings(part).base+" layers";
+  $("cad-picker-size").textContent=round(w)+" × "+round(h)+" × "+round(part.thickness)+" mm · "+cadSettings(part).base+(language()==="en"?" layers":" 層");
 }
 async function pickerTemplate(){
   $("cad-picker-preview").hidden=true;
@@ -298,8 +343,7 @@ async function addPicked(){
     if(src==="file")next=(await fileData($("new-file").files[0])).items;
     else if(src==="upload"){
       if(!chosenUpload)throw Error("Choose an uploaded design first.");
-      const record=await getRecord(chosenUpload);
-      next=readPlate(record.design,bed,record.name);
+      next=[await uploadedPiece(chosenUpload)];
     }else {
       const k=$("new-template").value;if(k==="slot-house")await catalog();
       next=[newTemplate(k,$("new-piece").value)];
@@ -337,7 +381,7 @@ function wire(){
   $("reset-offsets").onclick=()=>{offsets=toolOffsets(ini);showOffsets();render();};
   for(const ink of inks){
     const l=document.createElement("label"),t=document.createElement("span"),sw=document.createElement("i"),sel=document.createElement("select");
-    sw.className="swatch";sw.style.backgroundColor=materials[ink];t.append(sw,inkLabels[ink]);sel.id="tool-"+ink;
+    sw.className="swatch";sw.style.backgroundColor=materials[ink];const name=document.createElement("span");name.dataset.inkLabel=ink;name.textContent=translate(inkLabels[ink]);t.append(sw,name);sel.id="tool-"+ink;
     for(let n=0;n<4;n++)sel.add(option("T"+n,n));
     l.append(t,sel);$("tools").append(l);sel.onchange=()=>{active().settings.tools[ink]=Number(sel.value);render();};
   }
@@ -350,7 +394,7 @@ function wire(){
     const old=active();
     if(isCad(old.design)){const d=cadParts[Number(e.target.value)];if(d)replaceSelected(makeCad(d));return;}
     const s=defaultSettings(old.design,e.target.value);s.tools={...old.settings.tools};
-    replaceSelected(item(old.design,s,old.name,old.center,old.angle,bed));
+    replaceSelected(item(old.design,s,old.name,old.center,old.angle,bed,old.designId));
   };
   for(const id of ["size","height"])$(id).onchange=updateGeometry;
   for(const id of ["base","icing"])$(id).oninput=updateGeometry;
@@ -391,18 +435,23 @@ function wire(){
       msg("design-status","Opened "+file.name);
     }catch(err){msg("design-status",err.message,true);}finally{e.target.value="";}
   };
-  for(const id of exportIds)$(id).onclick=()=>{
+  for(const id of exportIds)$(id).onclick=async()=>{
     try{
       const issue=draftError||objectError(objects,bed);if(issue)throw Error(issue);
-      const prefix=objects.length+"-piece-";
-      if(id==="save")download(prefix+"plate.gingerbread.json",writePlate(objects,{offsets,spare}),"application/json");
-      else if(id==="stl")download(prefix+"plate.stl",mixedMesh(objects,bed,"complete"),"model/stl");
-      else download(prefix+"complete.gcode",completeCode(objects,bed,offsets,spare));
+      const o=active();
+      const identity=exportStem(o.name,o.design,o.settings.id,o.job,o.designId);
+      const hasMultipleDesigns=objects.some(piece=>piece.designId!==o.designId);
+      const plate=hasMultipleDesigns?"mixed-plate_"+objects.length+"-pieces_including_"+identity:identity;
+      if(id==="operator-png")await downloadCookiePNG(o.job,identity);
+      else if(id==="save")download(exportFilename(plate,"plate.gingerbread.json"),writePlate(objects,{offsets,spare}),"application/json");
+      else if(id==="stl")download(exportFilename(plate,"stl"),mixedMesh(objects,bed,"complete"),"model/stl");
+      else download(exportFilename(plate,"gcode"),completeCode(objects,bed,offsets,spare));
       msg("export-status","Download ready.");
     }catch(e){msg("export-status",e.message,true);}
   };
 }
 try{
+  setupPageLanguage(localizeBench,"Print bench","en");
   const response=await fetch("/workshop/machine.ini");if(!response.ok)throw Error("Could not read the printer settings.");
   ini=await response.text();bed=readBed(ini);$("bed").setAttribute("viewBox","0 0 "+bed.width+" "+bed.height);
   $("bed-size").textContent=bed.width+" × "+bed.height+" mm";$("height").max=Math.floor(Math.hypot(bed.width,bed.height));

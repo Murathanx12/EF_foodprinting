@@ -1,3 +1,5 @@
+import {hkLocale, normalizeLanguage} from "../workshop/language.js";
+
 const movie = document.querySelector("#movie");
 const controls = [...document.querySelectorAll("[data-lang]")];
 const chapters = [...document.querySelectorAll("[data-time]")];
@@ -10,7 +12,7 @@ const heading = document.querySelector("h1");
 const back = document.querySelector(".back");
 const detailsHeading = document.querySelector(".details h2");
 const text = {
-  yue: {
+  [hkLocale]: {
     title: heading.textContent, back: back.textContent, heading: detailsHeading.textContent,
     summary: summary.textContent, audio: audioInfo.textContent, worksheet: worksheet.textContent,
     download: download.textContent, chapters: chapters.map(button => button.querySelector("b").textContent),
@@ -19,7 +21,7 @@ const text = {
   en: {
     title: "Make a gingerbread friend", back: "Back to the studio ↗", heading: "Follow along",
     summary: "Draw your gingerbread person and colour in the Honeycomb circle on paper. Add a photo to see the pattern, then send your design with your nickname.",
-    audio: "English subtitles are built into the video. You can watch with the sound off.",
+    audio: "This silent video has English captions.",
     worksheet: "Open the A4 worksheet ↗", download: "Download the tutorial ↓",
     chapters: ["Tap Add photo", "Draw on the worksheet", "Colour in the Honeycomb circle",
                "Choose your worksheet photo", "See your honeycomb cookie", "Upload your design", "Add your nickname and send"],
@@ -27,7 +29,7 @@ const text = {
   }
 };
 
-let language = "yue";
+let language = hkLocale;
 let resumeAfterLoad = null;
 const storageKey = "elevatefoods.guide.language";
 function choose(next, updateURL) {
@@ -44,11 +46,13 @@ function choose(next, updateURL) {
   const resume = resumeAfterLoad || { time: movie.currentTime, play: !movie.paused && !movie.ended };
   resumeAfterLoad = resume;
   movie.pause();
-  document.documentElement.lang = next === "en" ? "en" : "yue-Hant-HK";
-  document.title = copy.title + " | ElevateFoods";
+  document.documentElement.lang = next;
+  document.title = copy.title + " | elevatefoods";
   heading.textContent = copy.title;
   back.textContent = copy.back;
   back.href = next === "en" ? "/?lang=en" : "/";
+  document.querySelector(".brand").href = back.href;
+  document.querySelector(".intro nav").setAttribute("aria-label",next === "en" ? "Language" : "語言");
   detailsHeading.textContent = copy.heading;
   summary.textContent = copy.summary;
   audioInfo.textContent = copy.audio;
@@ -62,9 +66,10 @@ function choose(next, updateURL) {
   const filename = copy.stem + ".mp4";
   movie.querySelector("source").src = filename;
   download.href = filename;
-  download.download = "ElevateFoods-Gingerbread-Studio-" + copy.name + ".mp4";
-  track.src = "studio." + next + ".vtt";
-  track.srclang = next;
+  download.download = "elevatefoods-Gingerbread-Studio-" + copy.name + ".mp4";
+  const trackLanguage = next === "en" ? "en" : "yue";
+  track.src = "studio." + trackLanguage + ".vtt";
+  track.srclang = trackLanguage;
   track.label = copy.label;
   movie.load();
 }
@@ -89,4 +94,4 @@ chapters.forEach(button => button.addEventListener("click", () => {
 const requested = new URLSearchParams(location.search).get("lang");
 let saved;
 try { saved = localStorage.getItem(storageKey); } catch {}
-choose(Object.hasOwn(text, requested) ? requested : saved || "yue", false);
+choose(normalizeLanguage(requested || saved), false);

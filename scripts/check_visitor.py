@@ -27,7 +27,7 @@ def verify(browser, url):
         expect(page.locator("#draw-outline")).to_be_visible()
         expect(page.locator("#presets")).to_be_hidden()
         expect(page.locator("#decorate")).to_be_hidden()
-    expect(phone.locator("html")).to_have_attribute("lang", "yue-Hant-HK")
+    expect(phone.locator("html")).to_have_attribute("lang", "zh-Hant-HK")
     phone.select_option("#language", "en")
     expect(phone.locator("#upload-outline")).to_have_text("Add photo")
     phone.evaluate("""() => {navigator.mediaDevices.getUserMedia = async () => {
@@ -49,14 +49,14 @@ def verify(browser, url):
         expect(phone.locator("#photo-status")).to_have_text("Filling selected.")
         expect(phone.locator("#submit-design")).to_be_enabled()
 
-    tablet.select_option("#language", "zh")
-    expect(tablet.locator("html")).to_have_attribute("lang", "zh-Hans")
+    tablet.select_option("#language", "zh-Hant-HK")
+    expect(tablet.locator("html")).to_have_attribute("lang", "zh-Hant-HK")
     tablet.click("#choose-template")
     expect(tablet.locator("[data-preset]")).to_have_count(6)
     tablet.click("[data-preset=tree]")
     expect(tablet.locator("#submit-design")).to_be_disabled()
     tablet.click("[data-fill=full]")
-    expect(tablet.locator("#photo-status")).to_have_text("填充样式选好啦！")
+    expect(tablet.locator("#photo-status")).to_have_text("已選擇花紋。")
 
     for page, name, fill in [(phone, "Kai", "stripes"), (tablet, "Mia", "full")]:
         page.click("#submit-design")
@@ -71,10 +71,10 @@ def verify(browser, url):
         assert {s["ink"] for s in cfg["strokes"]} == ({"red"} if fill == "full" else set())
         expect(page.locator("#upload-status")).to_contain_text(name)
         expect(page.locator("#photo-status")).to_have_text(
-            "Filling selected." if page is phone else "填充样式选好啦！")
+            "Filling selected." if page is phone else "已選擇花紋。")
     assert len(tablet.request.get(url + "/api/designs").json()["designs"]) == 2
     phone.click("#next-visitor")
-    expect(phone.locator("html")).to_have_attribute("lang", "yue-Hant-HK")
+    expect(phone.locator("html")).to_have_attribute("lang", "zh-Hant-HK")
     expect(phone.locator("#visitor-name")).to_have_value("")
     expect(phone.locator("#upload-status")).to_be_empty()
     phone.select_option("#language", "en")
@@ -82,7 +82,7 @@ def verify(browser, url):
     expect(phone.locator("#canvas .cookie-shadow")).to_have_count(0)
     verify_drawing(phone)
     verify_camera(phone)
-    print("Fresh empty trays, drawing import, four fills, three languages and independent named uploads passed.")
+    print("Fresh empty trays, drawing import, four fills, Traditional Chinese and English and independent named uploads passed.")
 
 
 def verify_drawing(page):

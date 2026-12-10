@@ -1,523 +1,327 @@
-const strings={
- "Start for the next visitor":["畀下一位重新開始","让下一位重新开始"],
- "Full with icing":["實心加糖霜","实心加糖霜"],
- "Take photo":["影相","拍照"],
- "Choose a photo":["揀相片","选择照片"],
- "Allow camera access to photograph your drawing.":["請允許使用相機，影低你幅畫。","请允许使用相机，拍下你的画。"],
- "Camera unavailable. Choose a photo from your device.":["而家用唔到相機。請喺裝置揀張相。","目前无法使用相机。请从设备中选择照片。"],
- "Turn your drawing into a cookie.":["將你幅畫變成曲奇啦！","把你的画变成饼干吧！"],
- "Cookie tray":["曲奇焗盤","饼干烤盘"],
- "Create a design":["整你嘅曲奇","制作你的饼干"],
- "Add your drawing":["加入你幅畫","添加你的画"],
- "Take a photo of your paper drawing or the whole worksheet.":["影低你喺紙上畫嘅圖畫。如果用咗畫紙，就影低成張紙。","给你画的图画拍张照。如果用了活动画纸，就拍下整张纸。"],
- "Choose a filling":["揀一款花紋","选一种填充样式"],
- "Send your cookie":["送出你嘅曲奇","送出你的饼干"],
- "Change photo":["換相片","更换照片"],
- "Gingerbread person":["薑餅人","姜饼人"],
- "Lines":["直線","直线"],
- "Reading your photo…":["睇緊你張相…","正在读取照片…"],
- "Filling selected.":["揀好花紋喇！","填充样式选好啦！"],
- "Photo added! Choose a filling.":["加咗相片喇！揀一款花紋啦。","照片加好啦！选一种填充样式吧。"],
- "Photo added! Your filling is selected.":["加咗相片喇！已經幫你揀好畫紙上嘅花紋。","照片加好啦！已选好画纸上标记的填充样式。"],
- "Your shape is ready. Choose a filling.":["揀好形狀喇！揀一款花紋啦。","形状选好啦！选一种填充样式吧。"],
- "Add a photo of your outline or pick a style.":["加張外形圖畫嘅相，或者揀個款式。","添加轮廓画的照片，或选一个款式。"],
- "Add photo":["加相片","添加照片"],
- "Pick a style":["揀款式","选款式"],
- "Tap for eyes, then draw a smile with white icing.":["點兩隻眼仔，再用白色糖霜畫個笑嘴。","点两只眼睛，再用白色糖霜画个笑脸。"],
- "Print the interlocking house":["打印拼砌薑餅屋","打印拼装姜饼屋"],
- "Slice house parts":["切片打印薑餅屋組件","为姜饼屋部件切片"],
- "Assembly guide and print plates":["組裝步驟同打印排版","组装步骤和打印排版"],
- "See how the glue-free house fits together":["睇吓免黏合薑餅屋點樣砌","看看免粘合姜饼屋怎样组装"],
- "Download the glue-free house kit":["下載免黏合薑餅屋套件","下载免粘合姜饼屋套件"],
- "Pick a cookie, or make your own shape.":["揀一塊曲奇，或者自己畫個形狀。","选一块饼干，或者自己画个形状。"],
- "Choose your cookie":["揀你嘅曲奇","选择你的饼干"],
- "Draw on the mat. We join the ends for you.":["喺畫板上面畫，我哋會幫你連埋兩端。","在画板上画，我们会帮你连好两端。"],
- "Draw your shape. We join the ends for you.":["畫個形狀，我哋幫你連埋兩端。","画个形状，我们帮你连好两端。"],
- "Draw icing or tap a stamp onto your cookie.":["畫糖霜，或者喺曲奇上面蓋個印仔。","画上糖霜，或者在饼干上盖个印章。"],
- "Your cookie is ready. Draw or stamp some icing!":["曲奇整好喇！畫糖霜或者蓋印啦！","饼干做好啦！画糖霜或盖个印章吧！"],
- "Try a picture with a visible drawing.":["試吓揀張睇得清楚嘅圖畫。","试试选一张能看清图案的图片。"],
- "Draw a bigger shape.":["試吓畫大啲。","试试画大一点。"],
- "Earlier design uploaded. Upload your latest changes.":["已上載之前嘅版本。請上載最新修改。","已上传之前的版本。请上传最新修改。"],
- "Fit the icing inside the selected piece.":["將糖霜圖案放喺所選組件入面。","将糖霜图案放在所选组件内。"],
- "Drawing size":["圖案大小","图案大小"],
- "Across":["左右位置","横向位置"],
- "Down":["上下位置","纵向位置"],
- "Gingerbread Studio": [
-  "薑餅工作室",
-  "姜饼工作室"
- ],
- "How to use the studio": [
-  "工作室使用教學",
-  "工作室使用教程"
- ],
- "Shape a cookie, add your icing, then send it to the print bench.": [
-  "整出曲奇形狀，加上糖霜，再交去打印。",
-  "制作饼干形状，加上糖霜，然后提交打印。"
- ],
- "Cookie": [
-  "曲奇",
-  "饼干"
- ],
- "House": [
-  "薑餅屋",
-  "姜饼屋"
- ],
- "Cookie canvas": [
-  "曲奇畫布",
-  "饼干画布"
- ],
- "Add your picture": [
-  "加入你嘅相片",
-  "添加你的图片"
- ],
- "View house": [
-  "睇薑餅屋",
-  "查看姜饼屋"
- ],
- "Create your cookie": [
-  "整你嘅曲奇",
-  "制作你的饼干"
- ],
- "Add picture": [
-  "加相片",
-  "添加图片"
- ],
- "Draw shape": [
-  "畫形狀",
-  "画形状"
- ],
- "Gingerbread": [
-  "薑餅人",
-  "姜饼人"
- ],
- "Join your strokes into one shape. Close the outline to fill the cookie.": [
-  "將線條接埋，畫好封閉輪廓就可以填滿曲奇。",
-  "将线条连接成一个形状，闭合轮廓即可填满饼干。"
- ],
- "Use this shape": [
-  "用呢個形狀",
-  "使用这个形状"
- ],
- "Cancel": [
-  "取消",
-  "取消"
- ],
- "Choose a house piece": [
-  "揀一塊屋件",
-  "选择屋体部件"
- ],
- "Decorate your cookie": [
-  "裝飾你嘅曲奇",
-  "装饰你的饼干"
- ],
- "Decorate this piece": [
-  "裝飾呢塊屋件",
-  "装饰这个部件"
- ],
- "Draw": [
-  "畫糖霜",
-  "画糖霜"
- ],
- "Stamp": [
-  "蓋印",
-  "盖印"
- ],
- "Designs": [
-  "揀款式",
-  "选款式"
- ],
- "Starting design": [
-  "起始款式",
-  "起始款式"
- ],
- "Classic baker": [
-  "經典烘焙師",
-  "经典烘焙师"
- ],
- "Sweetheart": [
-  "甜心",
-  "甜心"
- ],
- "Blank cookie": [
-  "空白曲奇",
-  "空白饼干"
- ],
- "Choose a stamp": [
-  "揀個印章",
-  "选择印章"
- ],
- "Heart": [
-  "心形",
-  "心形"
- ],
- "Star": [
-  "星形",
-  "星形"
- ],
- "Icing wave": [
-  "波浪",
-  "波浪"
- ],
- "Smile": [
-  "笑臉",
-  "笑脸"
- ],
- "Button": [
-  "鈕扣",
-  "纽扣"
- ],
- "Icing color": [
-  "糖霜顏色",
-  "糖霜颜色"
- ],
- "White": [
-  "白色",
-  "白色"
- ],
- "Green": [
-  "綠色",
-  "绿色"
- ],
- "Red": [
-  "紅色",
-  "红色"
- ],
- "Picture details": [
-  "相片細節",
-  "图片细节"
- ],
- "Apply icing color": [
-  "套用糖霜顏色",
-  "应用糖霜颜色"
- ],
- "Remove detail": [
-  "移除細節",
-  "移除细节"
- ],
- "Surface pattern": [
-  "表面花紋",
-  "表面花纹"
- ],
- "Pattern": [
-  "花紋",
-  "花纹"
- ],
- "Plain": [
-  "原色",
-  "原色"
- ],
- "Waves": [
-  "波浪",
-  "波浪"
- ],
- "Stripes": [
-  "間條",
-  "条纹"
- ],
- "Honeycomb": [
-  "蜂巢",
-  "蜂巢"
- ],
- "Opening": [
-  "開口",
-  "开口"
- ],
- "Solid wall": [
-  "實心牆",
-  "实心墙"
- ],
- "Square window": [
-  "方窗",
-  "方窗"
- ],
- "Round window": [
-  "圓窗",
-  "圆窗"
- ],
- "Doorway": [
-  "門口",
-  "门口"
- ],
- "Pattern spacing": [
-  "花紋間距",
-  "花纹间距"
- ],
- "Pattern color": [
-  "花紋顏色",
-  "花纹颜色"
- ],
- "Cookie dough": [
-  "曲奇麵團",
-  "饼干面团"
- ],
- "Upload your design": [
-  "上載你嘅設計",
-  "上传你的设计"
- ],
- "Send your finished design to the Elevate Foods print bench.": [
-  "將完成嘅設計交去 Elevate Foods 打印工作枱。",
-  "将完成的设计发送到 Elevate Foods 打印工作台。"
- ],
- "Upload design": [
-  "上載設計",
-  "上传设计"
- ],
- "Save or open a work file": [
-  "儲存或開啟設計檔",
-  "保存或打开设计文件"
- ],
- "Save a copy": [
-  "儲存副本",
-  "保存副本"
- ],
- "Open saved design": [
-  "開啟設計檔",
-  "打开已保存的设计"
- ],
- "Food printing workshop": [
-  "食物打印工作室",
-  "食品打印工作室"
- ],
- "Bench tools ↗": [
-  "工作枱工具 ↗",
-  "工作台工具 ↗"
- ],
- "Trace your picture": [
-  "描出相片輪廓",
-  "描摹图片轮廓"
- ],
- "Use one dark outline on a light background. Separate marks inside it can become icing.": [
-  "請用淺色背景配深色輪廓。入面獨立嘅線條可以變成糖霜。",
-  "请使用浅色背景和深色轮廓。轮廓内独立的线条可变为糖霜。"
- ],
- "Contrast threshold": [
-  "對比度",
-  "对比度"
- ],
- "Keep interior marks as icing": [
-  "將入面嘅線條保留做糖霜",
-  "将内部线条保留为糖霜"
- ],
- "Use this picture": [
-  "用呢張相",
-  "使用这张图片"
- ],
- "Detail": [
-  "細節",
-  "细节"
- ],
- "Interior details": [
-  "內部細節",
-  "内部细节"
- ],
- "Add missing details with the icing pen.": [
-  "用糖霜筆補返細節。",
-  "用糖霜笔补上细节。"
- ],
- "Outline only. Add details with the icing pen.": [
-  "淨係搵到輪廓。可以用糖霜筆加細節。",
-  "仅识别到轮廓。可以用糖霜笔添加细节。"
- ],
- "Assembled house": [
-  "組合薑餅屋",
-  "组装好的姜饼屋"
- ],
- "Draw your shape": [
-  "畫你嘅形狀",
-  "画出你的形状"
- ],
- "Display house": [
-  "展示屋",
-  "展示屋"
- ],
- "Mini village": [
-  "迷你村莊",
-  "迷你村庄"
- ],
- "Front gable": [
-  "前山牆",
-  "前山墙"
- ],
- "Back gable": [
-  "後山牆",
-  "后山墙"
- ],
- "Left wall": [
-  "左牆",
-  "左墙"
- ],
- "Right wall": [
-  "右牆",
-  "右墙"
- ],
- "Left roof": [
-  "左屋頂",
-  "左屋顶"
- ],
- "Right roof": [
-  "右屋頂",
-  "右屋顶"
- ],
- "Floor": [
-  "地板",
-  "地板"
- ],
- "7 pieces": [
-  "7 塊組件",
-  "7 个部件"
- ],
- "Tap a face to decorate it. Drag to rotate the house.": [
-  "撳屋面開始裝飾，拖動可以轉動間屋。",
-  "轻触一个面开始装饰，拖动可以旋转房屋。"
- ],
- "Draw a closed shape. Touching strokes join together.": [
-  "畫一個封閉形狀，接觸嘅線條會連埋。",
-  "画一个闭合形状，相连的笔画会合并。"
- ],
- "Draw icing with your finger or mouse.": [
-  "用手指或滑鼠畫糖霜。",
-  "用手指或鼠标画糖霜。"
- ],
- "Tap the cookie to place the selected stamp.": [
-  "撳曲奇放低揀好嘅印章。",
-  "轻触饼干放置选中的印章。"
- ],
- "Choose a starting design or draw your own icing.": [
-  "揀個起始款式，或者自己畫糖霜。",
-  "选择起始款式，或自己画糖霜。"
- ],
- "Finish or cancel your shape first.": [
-  "請先完成或取消形狀。",
-  "请先完成或取消形状。"
- ],
- "This piece is full. Undo a mark before adding another.": [
-  "呢件作品已滿，先復原一筆先。",
-  "这个部件已满，请先撤销一笔。"
- ],
- "Place the icing inside the cookie.": [
-  "請喺曲奇入面加糖霜。",
-  "请在饼干内部添加糖霜。"
- ],
- "Choose a smaller work file.": [
-  "請揀細啲嘅設計檔。",
-  "请选择较小的设计文件。"
- ],
- "Saved design opened.": [
-  "已開啟設計。",
-  "已打开设计。"
- ],
- "Choose a Gingerbread Studio work file.": [
-  "請揀薑餅工作室設計檔。",
-  "请选择姜饼工作室设计文件。"
- ],
- "Uploading…": [
-  "上載中…",
-  "正在上传…"
- ],
- "Uploaded. Design reference": [
-  "已上載。設計編號",
-  "已上传。设计编号"
- ],
- "Upload failed. Your design is still here. Try again or save a copy.": [
-  "上載失敗。設計仲喺度，可以重試或儲存副本。",
-  "上传失败。设计已保留，可以重试或保存副本。"
- ],
- "Draw a larger closed shape.": [
-  "請畫大啲嘅封閉形狀。",
-  "请画一个较大的闭合形状。"
- ],
- "Draw one clear outline without crossing its edges.": [
-  "請畫一個清晰輪廓，避免線條交叉。",
-  "请画一个清晰轮廓，避免线条交叉。"
- ],
- "Make the outline wider so the nozzle can follow it.": [
-  "輪廓要闊啲，打印嘴先可以跟到。",
-  "请加宽轮廓，以便喷嘴沿线打印。"
- ],
- "Crop the image to one connected figure.": [
-  "請將線條接埋，或者將相片裁剪到剩低一個圖案。",
-  "请连接笔画，或将图片裁剪为一个相连的图案。"
- ],
- "No dark shape found. Adjust the threshold or choose a clearer image.": [
-  "搵唔到深色圖案。請調整對比度或揀張清晰啲嘅相。",
-  "未找到深色图案。请调整对比度或选择更清晰的图片。"
- ],
- "The silhouette is too small to trace.": [
-  "輪廓太細，請放大圖案。",
-  "轮廓太小，请放大图案。"
- ],
- "The image has no closed silhouette.": [
-  "相片冇封閉輪廓。",
-  "图片没有闭合轮廓。"
- ],
- "Use one dark figure with a light margin on all sides.": [
-  "請用一個深色圖案，四邊留返淺色空位。",
-  "请使用一个深色图案，四周留浅色空白。"
- ],
- "Choose an image smaller than 12 MB.": [
-  "請揀細過 12 MB 嘅相片。",
-  "请选择小于 12 MB 的图片。"
- ],
- "Choose a readable JPG, PNG, WebP or SVG image.": [
-  "請揀可以開啟嘅 JPG、PNG、WebP 或 SVG 相片。",
-  "请选择可读取的 JPG、PNG、WebP 或 SVG 图片。"
- ],
- "Design type": [
-  "設計類別",
-  "设计类型"
- ],
- "Design preview": [
-  "設計預覽",
-  "设计预览"
- ],
- "Design tools": [
-  "設計工具",
-  "设计工具"
- ],
- "Cookie and icing preview": [
-  "曲奇同糖霜預覽",
-  "饼干和糖霜预览"
- ],
- "Editable gingerbread design": [
-  "可編輯薑餅設計",
-  "可编辑姜饼设计"
- ],
- "Language": [
-  "語言",
-  "语言"
- ],
- "Undo": [
-  "復原",
-  "撤销"
- ],
- "Redo": [
-  "重做",
-  "重做"
- ],
- "Close": [
-  "關閉",
-  "关闭"
- ]
+// English keys are also the source copy used by the studio and the print bench.
+const strings = {
+  "Bench downloads": "工作台下載",
+  "FOOD PRINTING LAB": "食物打印實驗室",
+  "Upload a silhouette, shape its infill and export the paths for a single-head print trial.": "上載輪廓，設定填充花紋，然後匯出單噴嘴試印路徑。",
+  "Top view · mm": "俯視圖 · 毫米",
+  "Gingerbread deposition paths": "薑餅打印路徑",
+  "Show travel": "顯示空走路徑",
+  "Save print G-code ↓": "儲存打印 G-code ↓",
+  "Save air trace": "儲存空走測試檔",
+  "Save PNG": "儲存 PNG",
+  "Design settings": "設計設定",
+  "Silhouette": "輪廓",
+  "Choose a picture": "選擇圖片",
+  "Use one dark figure on a light background. Images stay in your browser.": "請使用淺色背景和一個深色圖案。圖片會留在瀏覽器內。",
+  "Trace threshold": "輪廓辨識閾值",
+  "Restore original figure": "還原原有圖案",
+  "Infill pattern": "填充花紋",
+  "Candy stripes": "糖果斜紋",
+  "Winter waves": "冬日波浪",
+  "Sweater chevrons": "毛衣人字紋",
+  "Outline only": "只打印輪廓",
+  "Honeycomb cell size": "蜂巢單元尺寸",
+  "Infill density": "填充密度",
+  "Pattern rotation": "花紋旋轉角度",
+  "Figure height (mm)": "圖案高度（毫米）",
+  "Layers": "層數",
+  "First layer": "首層高度",
+  "Travel lift": "空走抬升高度",
+  "3 mm nozzle · 3.3 mm nominal bead · 18 mm/s print speed. Later layers add 2.3 mm. Set recipe temperatures at the machine.": "噴嘴直徑 3 毫米，標稱料線闊度 3.3 毫米，打印速度每秒 18 毫米。其後每層增加 2.3 毫米。請在機器上設定配方溫度。",
+  "Pattern seed": "花紋種子值",
+  "Apply seed": "套用種子值",
+  "DECEMBER PRINT TRIALS": "十二月打印試驗",
+  "Take it to the bench": "工作台試印",
+  "Download USB kit ↓": "下載 USB 檔案包 ↓",
+  "Start with the dispensing-off air trace. Confirm the selected tip can reach the X280 Y120 plate cross and check all idle tips before the flow test.": "請先關閉出料並進行空走測試。確認所選噴嘴能到達打印盤的 X280 Y120 十字標記，並在出料測試前檢查所有閒置噴嘴。",
+  "Gingerbread figures with 10, 14 and 18 mm honeycomb cells": "使用 10、14 和 18 毫米蜂巢單元的薑餅人",
+  "Honeycomb size comparison ↗": "蜂巢尺寸比較 ↗",
+  "Five open gingerbread infill patterns": "五款鏤空薑餅填充花紋",
+  "Pattern sheet for the group ↗": "小組花紋工作紙 ↗",
+  "BENCH NOTES": "工作台筆記",
+  "First print sequence": "首次打印程序",
+  "Coordinates, Z lift and flow checks": "座標、Z 軸抬升和出料檢查",
+  "Read guide ↗": "閱讀指引 ↗",
+  "elevatefoods · Experimental toolpaths · Physical print validation pending": "elevatefoods · 實驗用打印路徑 · 有待實機試印",
+  "Reading the picture…": "正在讀取圖片…",
+  "Choose a clearer image or restore the original figure.": "請選擇較清晰的圖片，或還原原有圖案。",
+  "Choose a PNG, JPEG or WebP below 5 MB.": "請選擇小於 5 MB 的 PNG、JPEG 或 WebP 圖片。",
+  "Use a whole seed from 0 to 4294967295.": "請輸入 0 至 4294967295 之間的整數種子值。",
+  "Invalid pattern or layer count.": "花紋或層數無效。",
+  "Reduce the figure height so its width fits the 74 mm trial window.": "請減少圖案高度，使闊度不超過 74 毫米試驗範圍。",
+  "The nozzle cannot trace this silhouette as one outline. Widen narrow features.": "噴嘴無法跟隨此輪廓，請加闊較窄的位置。",
+  "Back to the print bench": "返回打印工作台",
+  "Build a gingerbread house": "組裝薑餅屋",
+  "Each house has two gables, two side walls and two roof panels. The same dough forms the raised window frames, brickwork and roof tiles. Let the panels cool, then join them with cream.": "每間薑餅屋有兩塊山牆、兩塊側牆和兩塊屋頂。窗框、磚紋和屋瓦均用同一款麵糰打印成凸紋。待餅塊冷卻後，用忌廉黏合。",
+  "Display house model with an arched doorway, round window and wavy roof tiles": "展示屋模型效果圖，設有拱門、圓窗和波浪形屋瓦",
+  "Display house": "展示屋",
+  "One tray holds all six panels. The model measures approximately 13.3 cm wide, 11.8 cm deep and 9.6 cm tall, including the eaves.": "一盤可打印六塊餅。模型連屋簷約闊 13.3 厘米、深 11.8 厘米、高 9.6 厘米。",
+  "Download complete T1 G-code": "下載完整 T1 G-code",
+  "Download the six-panel STL": "下載六塊組件的 STL",
+  "Adjust placement on the bench": "在工作台調整位置",
+  "PrusaSlicer project": "PrusaSlicer 專案檔",
+  "Family house model with a small arch, window frames and two rows of tiles": "家庭小屋模型效果圖，設有小拱門、窗框和兩排屋瓦",
+  "Family house": "家庭小屋",
+  "Each tray makes one six-panel house. The model, including the eaves, is approximately 5.1 cm wide, 4.5 cm deep and 4.3 cm tall. Print five trays for five houses.": "每盤可打印一間小屋所需的六塊餅。模型連屋簷約闊 5.1 厘米、深 4.5 厘米、高 4.3 厘米。製作五間小屋需打印五盤。",
+  "Assembling the house": "組裝步驟",
+  "Let the panels cool completely. Place the gable with the arched doorway at the front.": "待餅塊完全冷卻，將有拱門的山牆放在前面。",
+  "Pipe cream along the two upright edges of each side wall. Fit both walls between the gables and hold the four walls steady until the joints set.": "在每塊側牆的兩條直邊擠上忌廉，將兩塊側牆放在前後山牆之間，扶穩四面牆直至接合處固定。",
+  "Pipe cream along the sloping gable edges. Fit both roof panels and pipe a line of cream along the ridge. Leave the joints to set.": "在山牆斜邊擠上忌廉，蓋上兩塊屋頂。最後在屋脊擠一行忌廉，待接合處固定。",
+  "Materials and printer settings": "打印用料與工作台設定",
+  "Both files use a 450 × 200 mm food printer bed, T1 dough and a 3 mm nozzle. Two base layers end at Z2.5 and Z4.8 mm. A third layer adds relief at Z7.1 mm. Each file prints a complete tray. Set temperature on the machine panel. Model dimensions still need a bake and assembly check for shrinkage and cream joint fit.": "兩個檔案均使用 450 × 200 毫米食物打印盤、T1 麵糰和 3 毫米噴嘴。首兩層為餅底，層頂分別為 Z2.5 和 Z4.8 毫米。第三層在 Z7.1 毫米加上同色凸紋。每個檔案可打印一整盤，溫度在機身面板設定。尺寸按模型計算，仍需烘焗及試砌確認收縮和忌廉接合情況。",
+  "Earlier house designs": "舊款薑餅屋",
+  "Revised interlocking house": "改良插榫屋",
+  "Original interlocking house": "第一代插榫屋",
+  "elevatefoods · Gingerbread print bench": "elevatefoods · 薑餅打印工作台",
+  "Start for the next visitor": "下一位重新開始",
+  "Full with icing": "實心加糖霜",
+  "Take photo": "拍照",
+  "Choose a photo": "選擇相片",
+  "Allow camera access to photograph your drawing.": "請允許使用相機拍攝你的圖畫。",
+  "Camera unavailable. Choose a photo from your device.": "未能使用相機，請從裝置選擇相片。",
+  "Turn your drawing into a cookie.": "將你的圖畫變成曲奇。",
+  "Cookie tray": "曲奇焗盤",
+  "Create a design": "設計曲奇",
+  "Add your drawing": "加入圖畫",
+  "Take a photo of your paper drawing or the whole worksheet.": "請拍攝紙上的圖畫。如使用活動工作紙，請拍下整張工作紙。",
+  "Choose a filling": "選擇填充花紋",
+  "Send your cookie": "送出曲奇設計",
+  "Change photo": "更換相片",
+  "Gingerbread person": "薑餅人",
+  "Lines": "直線",
+  "Reading your photo…": "正在讀取相片…",
+  "Filling selected.": "已選擇花紋。",
+  "Photo added! Choose a filling.": "已加入相片，請選擇花紋。",
+  "Photo added! Your filling is selected.": "已加入相片，並已選取工作紙上標記的花紋。",
+  "Your shape is ready. Choose a filling.": "形狀已準備好，請選擇花紋。",
+  "Add photo": "加相片",
+  "Gingerbread Studio": "薑餅工作室",
+  "How to use the studio": "使用教學",
+  "Design preview": "設計預覽",
+  "Design tools": "設計工具",
+  "Pick a template": "選擇範本",
+  "Draw shape": "繪畫形狀",
+  "Draw on the mat. We join the ends for you.": "請在畫板上繪畫。系統會自動連接線條兩端。",
+  "Use this shape": "使用此形狀",
+  "Undo": "復原",
+  "Cancel": "取消",
+  "Decorate your cookie": "裝飾曲奇",
+  "Red": "紅色",
+  "Green": "綠色",
+  "Draw": "繪畫",
+  "Stamp": "蓋印",
+  "Choose a stamp": "選擇印章",
+  "Heart": "心形",
+  "Star": "星形",
+  "Icing wave": "波浪糖霜",
+  "Smile": "笑臉",
+  "Button": "鈕扣",
+  "Upload design": "上載設計",
+  "Upload your design": "上載設計",
+  "Food printing workshop": "食物打印工作坊",
+  "Bench tools ↗": "打印工作台 ↗",
+  "Print the drawing sheet ↗": "列印工作紙 ↗",
+  "Language": "語言",
+  "Close": "關閉",
+  "What is your nickname?": "你的暱稱是甚麼？",
+  "Your nickname and cookie appear on the event print bench.": "你的暱稱和曲奇設計會顯示在活動打印工作台。",
+  "Nickname": "暱稱",
+  "Send my cookie": "送出曲奇設計",
+  "Your cookie is on the print bench!": "曲奇設計已送到打印工作台！",
+  "Could not send your cookie. Please try again.": "未能送出設計，請再試一次。",
+  "Uploading…": "正在上載…",
+  "Earlier design uploaded. Upload your latest changes.": "已上載上一個版本，請再上載最新修改。",
+  "This piece is full. Undo a mark before adding another.": "此組件的圖案已達上限，請先復原一筆。",
+  "Place the icing inside the cookie.": "請在曲奇輪廓內繪上糖霜。",
+  "Try a picture with a visible drawing.": "請選擇能清楚看見圖畫的相片。",
+  "Choose an image smaller than 12 MB.": "請選擇小於 12 MB 的相片。",
+  "Choose a readable JPG, PNG, WebP or SVG image.": "請選擇可讀取的 JPG、PNG、WebP 或 SVG 圖像。",
+  "Draw a bigger shape.": "請畫一個較大的形狀。",
+  "Draw a larger closed shape.": "請畫一個較大的封閉形狀。",
+  "Draw one clear outline without crossing its edges.": "請畫一個清晰的封閉輪廓，避免線條交叉。",
+  "Make the outline wider so the nozzle can follow it.": "請加闊輪廓，讓噴嘴能沿輪廓移動。",
+  "Crop the image to one connected figure.": "請裁剪相片，只保留一個相連的圖案。",
+  "No dark shape found. Adjust the threshold or choose a clearer image.": "找不到深色圖案，請選擇輪廓較清晰的相片。",
+  "The silhouette is too small to trace.": "輪廓太小，請放大圖案。",
+  "The image has no closed silhouette.": "圖像中沒有封閉輪廓。",
+  "Use one dark figure with a light margin on all sides.": "請在淺色背景上繪畫一個深色圖案，四周留白。",
+  "The image boundary could not be traced.": "未能辨認輪廓，請選擇較清晰的相片。",
+  "This image has too many small marks. Crop closer or use a simpler drawing.": "圖像的細小筆畫太多。請裁剪相片或使用較簡單的圖畫。",
+  "No lines found. Adjust the contrast or try a clearer image.": "找不到線條，請調整對比度或選擇較清晰的相片。",
+  "Classic baker": "經典烘焙師",
+  "Sweetheart": "甜心",
+  "Blank cookie": "空白曲奇",
+  "Full": "實心",
+  "Honeycomb": "蜂巢",
+  "Waves": "波浪",
+  "Stripes": "斜線",
+  "Round cookie": "圓形曲奇",
+  "Christmas tree": "聖誕樹",
+  "Star cookie": "星形曲奇",
+  "Download my cookie PNG": "下載我的曲奇圖片（PNG）",
+  "Download selected PNG": "下載所選設計的 PNG",
+  "Could not download the picture. Try again.": "未能下載圖片，請再試一次。",
+  "Main navigation": "主選單",
+  "Gingerbread Studio ↗": "薑餅工作室 ↗",
+  "Print bench": "打印工作台",
+  "Print visitor QR sign ↗": "列印訪客二維碼 ↗",
+  "Watch the tutorial ↗": "觀看教學 ↗",
+  "Build plate": "打印盤",
+  "Loading printer settings…": "正在載入打印設定…",
+  "Print plate. Select, drag, resize or rotate a piece.": "打印盤。可選取、拖動、縮放或旋轉組件。",
+  "＋ Add new design": "＋ 加入新設計",
+  "Add new design": "加入新設計",
+  "↗ Origin at bottom left": "↗ 原點位於左下角",
+  "Placement": "放置位置",
+  "Auto-arrange": "自動排列",
+  "Drag a piece to move it, a corner to resize it or the round handle to rotate it.": "拖動組件可調整位置，拖動角點可更改大小，拖動圓形控制點可旋轉組件。",
+  "Selected piece": "所選組件",
+  "Center X (mm)": "中心 X（毫米）",
+  "Center Y (mm)": "中心 Y（毫米）",
+  "Rotation (degrees)": "旋轉角度（度）",
+  "Copies to add": "加入數量",
+  "Add copies": "加入副本",
+  "Duplicate": "複製",
+  "Delete piece": "刪除組件",
+  "Current design": "目前設計",
+  "Template": "範本",
+  "Print piece": "打印組件",
+  "Open design or plate file": "開啟設計檔或打印盤檔案",
+  "Save editable plate": "儲存可編輯的打印盤",
+  "Uploaded designs": "已上載的設計",
+  "Refresh designs": "重新整理設計",
+  "Show more": "顯示更多",
+  "Print settings": "打印設定",
+  "Piece height": "組件高度",
+  "Original size": "原來大小",
+  "Custom": "自訂",
+  "Custom height (mm)": "自訂高度（毫米）",
+  "Base layers": "餅底層數",
+  "Icing layers": "糖霜層數",
+  "Pattern spacing (mm)": "花紋間距（毫米）",
+  "Nozzle assignments": "噴嘴分配",
+  "Empty travel nozzle": "空走用噴嘴",
+  "Nozzle alignment (mm)": "噴嘴對位（毫米）",
+  "Enter the position of each tip relative to the carriage origin. These offsets apply to the whole plate.": "請輸入各噴嘴相對於滑架原點的位置。偏移量適用於整個打印盤。",
+  "Restore machine offsets": "還原機器偏移量",
+  "Export plate": "匯出打印盤",
+  "Download G-code": "下載 G-code",
+  "Download STL": "下載 STL",
+  "The STL includes the base and icing together.": "STL 檔案包含餅底和糖霜。",
+  "Gingerbread houses": "薑餅屋",
+  "Print six panels on one tray with dough in T1. Join the four walls and two roof panels with cream.": "將麵糰裝入 T1，在同一盤打印六塊組件，然後用忌廉黏合四面牆和兩塊屋頂。",
+  "Display house ↗": "展示屋 ↗",
+  "Small family house ↗": "家庭小屋 ↗",
+  "Edit display house plate ↗": "編輯展示屋打印盤 ↗",
+  "Edit small house plate (1 kit) ↗": "編輯一套家庭小屋打印盤 ↗",
+  "Legacy designs and tools": "舊款設計和工具",
+  "Workshop resources": "工作坊資源",
+  "Legacy interlocking house assembly and print files ↗": "舊款插榫屋組裝指引及打印檔案 ↗",
+  "Original interlocking house ↗": "第一代插榫屋 ↗",
+  "Studio tutorial ↗": "工作室教學 ↗",
+  "Legacy bench ↗": "舊版工作台 ↗",
+  "Single- and dual-syringe tests ↓": "單針筒和雙針筒測試 ↓",
+  "elevatefoods · Food printing bench": "elevatefoods · 食物打印工作台",
+  "Design source": "設計來源",
+  "Studio templates": "工作室範本",
+  "Design or plate file": "設計檔或打印盤檔案",
+  "Add to plate": "加入打印盤",
+  "Native CAD contours": "原始 CAD 輪廓",
+  "Round cake": "圓餅",
+  "Christmas tree cookie": "聖誕樹曲奇",
+  "Village tree": "村莊聖誕樹",
+  "Legacy display house": "舊款展示屋",
+  "Legacy mini house": "舊款迷你屋",
+  "Legacy interlocking house": "舊款插榫屋",
+  "Cookie base": "餅底",
+  "Gingerbread": "薑餅人",
+  "White icing (earlier designs)": "白色糖霜（早期設計）",
+  "Green icing": "綠色糖霜",
+  "Red icing": "紅色糖霜",
+  "Front gable": "前山牆",
+  "Back gable": "後山牆",
+  "Left wall": "左牆",
+  "Right wall": "右牆",
+  "Left roof": "左屋頂",
+  "Right roof": "右屋頂",
+  "Floor": "地板",
+  "The plate is empty": "打印盤尚未放置組件",
+  "All pieces fit within the printable area.": "所有組件均在可打印範圍內。",
+  "Release to apply the new size.": "放開後即可套用新尺寸。",
+  "Loading CAD parts…": "正在載入 CAD 組件…",
+  "Download ready.": "檔案已可下載。",
+  "No designs have been uploaded yet.": "暫時沒有已上載的設計。",
+  "Could not load uploaded designs. Please try again.": "未能載入已上載的設計，請再試一次。",
+  "Choose a design or plate file.": "請選擇設計檔或打印盤檔案。",
+  "Choose a file smaller than 32 MB.": "請選擇小於 32 MB 的檔案。",
+  "Choose an uploaded design first.": "請先選擇已上載的設計。",
+  "Choose between 1 and 48 pieces.": "請選擇 1 至 48 個組件。",
+  "Enter an X and Y offset for every nozzle.": "請輸入每個噴嘴的 X 和 Y 偏移量。",
+  "Enter a number for the position or angle.": "請輸入位置或角度數值。",
+  "Invalid nozzle setup in this plate file.": "此打印盤檔案的噴嘴設定無效。",
+  "Could not read the printer settings.": "未能讀取打印機設定。",
+  "Could not load the legacy house parts.": "未能載入舊款薑餅屋組件。",
+  "Choose a display house or family house plate.": "請選擇展示屋或家庭小屋打印盤。",
+  "Could not open the house plate.": "未能開啟薑餅屋打印盤。",
+  "Could not open this house plate.": "未能開啟此薑餅屋打印盤。",
+  "Choose a plate from 1 to 3.": "請選擇 1 至 3 號打印盤。",
+  "Choose a legacy house part.": "請選擇一塊舊款薑餅屋組件。",
+  "The legacy house catalog is empty.": "舊款薑餅屋目錄內沒有組件。",
+  "Choose an empty travel nozzle that is unused by every piece on the plate.": "請選擇一個沒有獲分配物料的噴嘴作空走之用。",
+  "The empty head cannot reach the park position.": "空噴嘴無法到達停泊位置。",
+  "Invalid nozzle offsets.": "噴嘴偏移量無效。",
+  "The nozzles cannot reach all pieces. Rotate or resize the pieces.": "噴嘴無法到達所有組件，請旋轉組件或調整大小。",
+  "Choose a nozzle between T0 and T3.": "請選擇 T0 至 T3 的其中一個噴嘴。",
+  "Choose a printable piece.": "請選擇可打印的組件。",
+  "Use 1–8 base layers and 0–8 icing layers.": "餅底層數須為 1 至 8 層，糖霜層數須為 0 至 8 層。",
+  "Choose a nozzle between T0 and T3 for every material.": "請為每種物料選擇 T0 至 T3 的其中一個噴嘴。",
+  "This size does not fit on the food printer bed.": "此尺寸超出食物打印盤範圍。",
+  "The selected piece is too narrow for a 3.3 mm bead.": "所選組件太窄，容不下 3.3 毫米的料線。",
+  "Choose 1–48 copies.": "請選擇 1 至 48 個副本。",
+  "Enter both center coordinates.": "請輸入兩個中心座標。",
+  "Enter a rotation in degrees.": "請輸入以度為單位的旋轉角度。",
+  "Add a design to start a plate.": "請先在打印盤上加入設計。",
+  "No free position at this size. Resize or move an existing piece.": "沒有足夠空間，請調整尺寸或移動現有組件。",
+  "These pieces do not fit in rows. Try rotating, resizing or placing them manually.": "組件無法逐行排列，請旋轉、調整大小或手動排列。",
+  "Choose a valid saved plate.": "請選擇有效的打印盤檔案。",
+  "Choose a Gingerbread Studio work file.": "請選擇薑餅工作室設計檔。",
+  "The selected CAD dimensions are outside this printer’s usable range.": "CAD 組件尺寸超出此打印機的可用範圍。",
+  "The CAD part is too narrow for the 3.3 mm food bead.": "CAD 組件太窄，容不下 3.3 毫米的料線。",
+  "This cookie is too narrow to connect the dough paths.": "曲奇太窄，麵糰路徑無法相連。",
+  "This many copies will not fit in a regular grid at the selected size.": "按照所選尺寸，打印盤無法整齊排列這個數量的組件。"
 };
-Object.assign(strings,{"Pick a shape, decorate it, and send it to print.":["揀個形狀，加啲花紋，再送去打印啦！","选个形状，加上花纹，再送去打印吧！"],"Print the drawing sheet ↗":["打印畫紙 ↗","打印画纸 ↗"],"Pick a template":["揀款式","选款式"],"Pick a filling.":["想要實心定係花紋？","想要实心还是花纹？"],"On a full cookie, draw or stamp with white icing.":["用白色糖霜畫個笑面，或者蓋個印仔啦！","用白色糖霜画个笑脸，或者盖个印章吧！"],"Full":["實心","实心"],"Honeycomb":["蜂巢","蜂巢"],"Waves":["波浪","波浪"],"Stripes":["斜線","斜线"],"Round cookie":["圓餅","圆饼"],"Christmas tree":["聖誕樹","圣诞树"],"Star cookie":["星星","星星"],"Your pattern is ready.":["你嘅花紋整好喇！","你的花纹做好啦！"],"What is your nickname?":["你叫咩名呀？","你的小名是什么？"],"Your nickname and cookie appear on the event print bench.":["填個花名就得喇。活動打印台會顯示你嘅花名同曲奇。","填个昵称就好。活动打印台会显示你的昵称和饼干。"],"Nickname":["花名","昵称"],"Send my cookie":["送去打印台","送去打印台"],"Your cookie is on the print bench!":["送到打印台喇！","送到打印台啦！"],"Could not send your cookie. Please try again.":["未送到呀，再試一次啦。","还没送到，请再试一次。"],"Choose one filling below.":["睇唔清你揀咗邊款。喺下面揀一款啦。","看不清你选了哪款，在下方选一款吧。"],"ElevateFoods Technology Limited":["ElevateFoods Technology Limited","ElevateFoods Technology Limited"]});
-const locales=["en","yue","zh"];
-let current="yue";
-try{current=new URLSearchParams(location.search).get("lang")||"yue";}catch{}
-if(!locales.includes(current))current="yue";
-export const language=()=>current;
-export function setLanguage(value){current=locales.includes(value)?value:"yue";}
-export const t=source=>current==="en"?source:strings[source]?.[current==="yue"?0:1]||source;
-const text=[],attributes=[];
-export function localize(){
-  if(!text.length){
-    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-    for(let node;node=walker.nextNode();){const value=node.textContent.trim();if(strings[value])text.push([node,value]);}
-    for(const el of document.querySelectorAll("[aria-label],[title]"))for(const attr of ["aria-label","title"]){
-      const value=el.getAttribute(attr);if(strings[value])attributes.push([el,attr,value]);
+
+export const hkLocale = "zh-Hant-HK";
+export function normalizeLanguage(value) {
+  return value === "en" ? "en" : hkLocale;
+}
+let current = normalizeLanguage(new URLSearchParams(location.search).get("lang"));
+export const language = () => current;
+export function setLanguage(value) { current = normalizeLanguage(value); }
+export function updateLanguageURL() {
+  const url = new URL(location.href);
+  url.searchParams.set("lang",current);
+  history.replaceState(null,"",url);
+}
+export const t = source => current === "en" ? source : strings[source] ?? source;
+export const messageKey = (value, fallback) => Object.hasOwn(strings, value) ? value : fallback;
+
+const text = [], attributes = [];
+export function localize() {
+  if (!text.length) {
+    const walker = document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    for (let node; (node = walker.nextNode());) {
+      const value = node.textContent.trim();
+      if (Object.hasOwn(strings,value)) text.push([node,value]);
+    }
+    for (const el of document.querySelectorAll("[aria-label],[title],[alt]")) {
+      for (const key of ["aria-label","title","alt"]) {
+        const value=el.getAttribute(key);
+        if (Object.hasOwn(strings,value)) attributes.push([el,key,value]);
+      }
     }
   }
-  for(const [node,value] of text)node.textContent=t(value);
-  for(const [el,attr,value] of attributes)el.setAttribute(attr,t(value));
-  document.documentElement.lang={en:"en",yue:"yue-Hant-HK",zh:"zh-Hans"}[current];
-  document.title=t("Gingerbread Studio")+" | ElevateFoods";
+  for (const [node,value] of text) node.textContent=t(value);
+  for (const [el,key,value] of attributes) el.setAttribute(key,t(value));
+  document.documentElement.lang=current;
 }
