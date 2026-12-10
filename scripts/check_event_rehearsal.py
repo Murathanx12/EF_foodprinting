@@ -62,6 +62,9 @@ async def run(base, receipts_path, mixed_engines=False):
         page = await context.new_page()
         page.on("pageerror", lambda error: errors.append(str(error)))
         await page.goto(base+"/?lang=en")
+        await expect(page.locator("#language option")).to_have_count(2)
+        await expect(page.locator("#language")).to_have_value("en")
+        await expect(page.locator("[data-fill]")).to_have_count(4)
         await expect(page.locator("#empty-tray")).to_be_visible()
         if i == 0:
             await page.locator("#image-file").set_input_files({"name":"damaged.jpg","mimeType":"image/jpeg","buffer":b"bad"})
