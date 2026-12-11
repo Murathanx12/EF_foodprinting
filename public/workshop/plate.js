@@ -29,7 +29,7 @@ export function initialSettings(design, id = "man") {
     if(cookie.cookieFill==="full" && hasDecoration){
       return {id, height:Math.min(120,geometry(design,id).h), base:2, icing:1, profile:"iced-cookie", tools:{...showcaseTools}};
     }
-    return {id, height:null, base:3, icing:0, tools:{...showcaseTools}};
+    return {id, height:null, base:1, icing:0, tools:{...showcaseTools}};
   }
   return {id, height:null, base:id === "man" ? design.manLayers : id === "tree" ? 1 : design.houseLayers,
     icing, tools:{...design.tools}};

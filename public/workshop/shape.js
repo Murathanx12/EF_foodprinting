@@ -28,11 +28,29 @@ function spline(points,closed) {
 export function smoothPath(points,tolerance=.32) {
   return simplify(spline(simplify(points,tolerance),false),.06);
 }
-function smoothLoop(points) {
-  const anchors=simplify([...points,points[0]],.7).slice(0,-1);
+function smoothLoop(points,tolerance=.7) {
+  const anchors=simplify([...points,points[0]],tolerance).slice(0,-1);
   if(anchors.length<3)throw Error("Draw a bigger shape.");
   const loop=spline(anchors,true);
   return simplify([...loop,loop[0]],.11).slice(0,-1);
+}
+// Raster edges contain one-pixel stairs. Sample by arc length so a long
+// straight edge and a run of short steps get the same small smoothing radius.
+function photoLoop(points){
+  const samples=[];
+  let next=0;
+  for(let i=0;i<points.length;i++){
+    const a=points[i],b=points[(i+1)%points.length],len=distance(a,b);
+    for(;next<len;next++)samples.push(a.map((v,d)=>v+(b[d]-v)*next/len));
+    next-=len;
+  }
+  if(samples.length<7)return smoothLoop(points);
+  const filtered=samples.map((p,i)=>p.map((_,d)=>{
+    let sum=0;
+    for(let j=-3;j<=3;j++)sum+=(4-Math.abs(j))*samples[(i+j+samples.length)%samples.length][d];
+    return sum/16;
+  }));
+  return smoothLoop(filtered,.8);
 }
 function exterior(mask,w,h) {
   // Seal small pencil gaps in the silhouette while keeping original pixels for icing.
@@ -57,7 +75,7 @@ function exterior(mask,w,h) {
     const x=i%w,y=Math.floor(i/w);
     ink++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
   }
-  if(originalArea>ink*1.8||originalArea>.6*(maxX-minX+1)*(maxY-minY+1))return smoothLoop(outer);
+  if(originalArea>ink*1.8||originalArea>.6*(maxX-minX+1)*(maxY-minY+1))return photoLoop(outer);
 
   // A gap can leave only the ink ribbon inside the traced polygon. Expand
   // the ink until the gap seals, trace the enclosed paper as well, then
@@ -78,9 +96,9 @@ function exterior(mask,w,h) {
     shrink.Execute(loops,-r*100);
     loops.sort((a,b)=>Math.abs(C.Clipper.Area(b))-Math.abs(C.Clipper.Area(a)));
     const filled=loops[0]?.map(p=>[p.X/100,p.Y/100]);
-    if(filled && area(filled)>Math.max(originalArea*1.6,ink*1.8))return smoothLoop(filled);
+    if(filled && area(filled)>Math.max(originalArea*1.6,ink*1.8))return photoLoop(filled);
   }
-  return smoothLoop(outer);
+  return photoLoop(outer);
 }
 function joinPenLines(strokes) {
   const closed=[],loose=[];

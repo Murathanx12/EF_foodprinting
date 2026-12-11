@@ -141,7 +141,7 @@ function render(){
   const o=active(),sizing=drag?.mode==="resize"&&drag.factor!==undefined;
   const headLift=usesHeadLift(objects);
   $("spare-label").hidden=$("iced-setup").hidden=!headLift;
-  $("iced-setup").textContent=language()!=="en"?"請保持 T"+spare+" 為空，並在歸零前選取。請先在機器面板預擠已裝料的針筒並設定溫度。":"Keep T"+spare+" empty and preselect it for homing. Prime loaded syringes and set heat at the panel.";
+  $("iced-setup").textContent=language()!=="en"?"歸零前請選取空噴嘴 T"+spare+"，並在面板設定溫度。鋪好托盤，噴嘴會先在托盤邊緣預擠。連續花紋餅底的出料量已乘以 0.50。":"Preselect empty T"+spare+" before homing and set heat at the panel. Line the tray for the prime track. Patterned dough already includes the 0.50 trial flow multiplier.";
   const conflict=headLift&&objects.some(piece=>piece.job.layers.some(layer=>piece.settings.tools[layer.ink]===spare));
   const issue=draftError||(!validOffsets(offsets)?"Enter an X and Y offset for every nozzle.":"")||
     (conflict?"T"+spare+" is assigned material. Choose a different empty travel nozzle.":"")||

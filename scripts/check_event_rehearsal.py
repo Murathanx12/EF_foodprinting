@@ -16,7 +16,7 @@ import time
 import uuid
 
 import fitz
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageDraw, ImageEnhance, ImageStat
 from playwright.async_api import async_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +36,9 @@ def worksheet_photo(index):
     pen.ellipse((cx-r, cy-r, cx+r, cy+r), fill="black")
     if index % 2:
         sheet = sheet.rotate(180)
+    if index % 3 == 0:
+        # Phone photos in a shadow can put unmarked paper below gray level 165.
+        sheet = ImageEnhance.Brightness(sheet).enhance(.58)
     width = (640, 900, 1300)[index % 3]
     sheet = sheet.resize((width, round(width*h/w)), Image.Resampling.LANCZOS)
     fmt, ext = FORMATS[index % 3]

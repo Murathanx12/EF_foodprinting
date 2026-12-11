@@ -19,7 +19,7 @@ function candidates(gray,w,h){
     const bw=x1-x0+1,bh=y1-y0+1;
     if(tail>=15 && tail<n*.003 && bw>=4 && bh>=4 && bw/bh>.53 && bw/bh<1.9 && tail/(bw*bh)>.63)hits.push({x:sx/tail,y:sy/tail,area:tail});
   }
-  return {hits,threshold};
+  return hits;
 }
 const length=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 function frame(hits,w,h){
@@ -47,34 +47,48 @@ function project(corners){
   };
 }
 export function readWorksheet(gray,w,h){
-  const {hits,threshold}=candidates(gray,w,h),corners=frame(hits,w,h);
+  const corners=frame(candidates(gray,w,h),w,h);
   if(!corners)return null;
   const lum=(x,y)=>gray[Math.min(h-1,Math.max(0,Math.round(y)))*w+Math.min(w-1,Math.max(0,Math.round(x)))];
+  // Measure ink against the paper immediately outside each printed circle.
+  // A fixed brightness cutoff counts the whole sheet as ink in a shadow.
+  const inkLevel=(map,x)=>{
+    const paper=Array.from({length:32},(_,i)=>{
+      const a=i*Math.PI/16;
+      return lum(...map(x+6.5*Math.cos(a)/210,.79+6.5*Math.sin(a)/297));
+    }).sort((a,b)=>a-b)[22];
+    return paper-Math.max(20,paper*.18);
+  };
   let mapper,coverage=0;
   for(let turn=0;turn<4;turn++){
     const map=project(corners.map((_,i)=>corners[(i+turn)%4]));
-    let rings=0;
+    let rings=0,support=0;
     for(const x of markX){
+      const level=inkLevel(map,x);
       let rays=0;
       for(let i=0;i<24;i++){
         const angle=i*Math.PI/12;
-        if([3.25,3.6,4,4.4,4.75].some(r=>lum(...map(x+r*Math.cos(angle)/210,.79+r*Math.sin(angle)/297))<Math.max(165,threshold)))rays++;
+        if([3.25,3.6,4,4.4,4.75].some(r=>lum(...map(x+r*Math.cos(angle)/210,.79+r*Math.sin(angle)/297))<level))rays++;
       }
-      if(rays>=10)rings++;
+      if(rays>=10){rings++;support+=rays;}
     }
-    if(rings>coverage){mapper=map;coverage=rings;}
+    const evidence=rings+support/100;
+    if(evidence>coverage){mapper=map;coverage=evidence;}
   }
   if(coverage<3)return null;
   const scores=markX.map(x=>{
+    const level=inkLevel(mapper,x);
     let count=0,total=0;
     for(let dx=-2.8;dx<=2.81;dx+=.45)for(let dy=-2.8;dy<=2.81;dy+=.45)if(dx*dx+dy*dy<7.84){
-      total++;if(lum(...mapper(x+dx/210,.79+dy/297))<Math.max(165,threshold))count++;
+      total++;if(lum(...mapper(x+dx/210,.79+dy/297))<level)count++;
     }
     return count/total;
   });
   const ranked=scores.map((score,i)=>({score,i})).sort((a,b)=>b.score-a.score);
   const cookieFill=ranked[0].score>.15&&ranked[0].score-ranked[1].score>.12?fillNames[ranked[0].i]:null;
-  const dw=180,dh=Math.round(dw*.465*297/(.74*210)),out=new Uint8Array((dw+4)*(dh+4)).fill(255);
+  const [left,top]=mapper(.13,.45),[right,bottom]=mapper(.87,.45);
+  const dw=Math.max(80,Math.min(384,Math.round(Math.hypot(right-left,bottom-top))));
+  const dh=Math.round(dw*.465*297/(.74*210)),out=new Uint8Array((dw+4)*(dh+4)).fill(255);
   for(let y=0;y<dh;y++)for(let x=0;x<dw;x++)out[(y+2)*(dw+4)+x+2]=lum(...mapper(.13+.74*(x+.5)/dw,.225+.465*(y+.5)/dh));
   return {gray:out,w:dw+4,h:dh+4,cookieFill};
 }
