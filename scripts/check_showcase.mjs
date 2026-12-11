@@ -21,9 +21,9 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
     const code=completeCode([o],bed,offsets);
     const single=item(design,{...settings,base:1},"one layer",[225,100],0,bed);
     const singleCode=completeCode([single],bed,offsets);
-    assert.deepEqual(single.job.bases.map(l=>l.z),[2.5]);
-    assert.deepEqual(singleCode.match(/^; Z .* \| dough \| T0$/gm),["; Z 2.5 | dough | T0"]);
-    if(single.job.surface.length)assert(single.job.layers.slice(1).every(l=>l.z===3.5));
+    assert.deepEqual(single.job.bases.map(l=>l.z),[2.3]);
+    assert.deepEqual(singleCode.match(/^; Z .* \| dough \| T0$/gm),["; Z 2.3 | dough | T0"]);
+    if(single.job.surface.length)assert(single.job.layers.slice(1).every(l=>l.z===3.3));
     assert.equal(o.job.bases.length,o.job.surface.length?2:1);assert.equal((code.match(/^G28$/gm)||[]).length,1);
     assert(!/^G4\b|^M(?:190|109|0|1)\b/m.test(code));assert(!/F180\b/.test(code));
     assert(code.includes("G1 F4200"));
@@ -46,13 +46,12 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
         sum+Math.hypot(p[0]-path[i][0],p[1]-path[i][1]),0),0);
       const patterned=pattern!=="full";
       const expected=(14+length)*(patterned ? .502 : 1.004);
-      // The extra 4.5 mm at the seam runs at 65% of its original edge dose.
-      assert(dispensed>=expected-1 && dispensed<expected+3,"Prime, seam and divided bead dose agree with the trial");
+      assert(dispensed>=expected-2.2 && dispensed<=expected+.4,"Prime and divided bead dose include the early shutoff");
     }
     if(pattern!=="full"){assert(!o.job.surface.length);assert(o.job.region.length>1);}
     if(o.job.surface.length){
-      assert.equal(settings.icing,1);assert.deepEqual(o.job.bases.map(l=>l.z),[2.5,4.8]);
-      assert(o.job.layers.slice(2).every(l=>l.z===5.8));
+      assert.equal(settings.icing,1);assert.deepEqual(o.job.bases.map(l=>l.z),[2.3,4.6]);
+      assert(o.job.layers.slice(2).every(l=>l.z===5.6));
       assert.deepEqual(new Set(o.job.surface.map(l=>l.ink)),new Set(["red","green"]));
       assert(code.includes("G1 F900"));assert(code.includes("; Prime track T1")&&code.includes("; Prime track T2"));
       let tool=null,z=null;
@@ -60,7 +59,7 @@ for(const template of ["classic","heart","blank","round","tree","star"]){
         if(/^T\d$/.test(line))tool=Number(line.slice(1));
         if(line.startsWith("G1 Z"))z=Number(line.split(" ")[1].slice(1));
         if(line.startsWith("G1 X")&&!line.includes(" E"))assert.equal(tool,3);
-        if(line.startsWith("G1 X")&&line.includes(" E"))assert(tool===0?[2.5,4.8].includes(z):[1,2].includes(tool)&&[1,5.8].includes(z));
+        if(line.startsWith("G1 X")&&line.includes(" E"))assert(tool===0?[2.3,4.6].includes(z):[1,2].includes(tool)&&[1,5.6].includes(z));
       }
     }
     const mesh=mixedMesh([o],bed,"complete"),view=new DataView(mesh.buffer),facets=view.getUint32(80,true);
@@ -95,12 +94,17 @@ for(const fill of ["honey","stripes","waves"]){
   const travel=[...code.matchAll(/^G1 X([\d.]+) Y([\d.]+) F7800$/gm)].map(m=>m.slice(1,3).map(Number));
   assert.equal(travel.length,3,fill+" must stay down for the entire cookie");
   assert.deepEqual(travel[0],travel[2]);
-  const body=code.split("; Z 2.5 | dough | T0\n")[1];
-  const points=[travel[1],...[...body.matchAll(/^G1 X([\d.]+) Y([\d.]+) E/gm)].map(m=>m.slice(1,3).map(Number))];
-  const closed=points.findLastIndex(p=>p[0]===travel[1][0]&&p[1]===travel[1][1]);
-  assert(closed>0);
-  const overlap=points.slice(closed+1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-points[closed+i][0],p[1]-points[closed+i][1]),0);
-  assert(Math.abs(overlap-4.5)<.01);
+  const body=code.split("; Z 2.3 | dough | T0\n")[1];
+  const moves=[...body.matchAll(/^G1 X([\d.]+) Y([\d.]+) E([\d.]+)/gm)].map(m=>m.slice(1,4).map(Number));
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const lift=moves.at(-1);
+  let cutoff=moves.length-1,coast=0;
+  while(cutoff>0&&moves[cutoff-1][2]===lift[2]){
+    coast+=dist(moves[cutoff],moves[cutoff-1]);cutoff--;
+  }
+  assert(Math.abs(coast-1)<.005 && Math.abs(dist(lift,travel[1])-1)<.005);
+  assert(Math.abs(dist(moves[cutoff],travel[1])-2)<.005);
+  assert(!moves.some(p=>dist(p,travel[1])<.001),"No return to the print start before the lift");
   assert(!/^G1 Z/m.test(body));
 }
 const pattern=setCookieTemplate(newDesign(),"round");
@@ -118,7 +122,7 @@ custom.tools={dough:3,white:2,red:2,green:1};
 const shifted=item(design,custom,"aligned",[325,100],0,bed);
 const calibrated=[[0,0],[80,0],[159.5,1],[240.25,-.5]];
 const remapped=completeCode([shifted],bed,calibrated,0);
-assert(remapped.includes("; Z 2.5 | dough | T3")&&remapped.includes("; Z 5.8 | red | T2")&&remapped.includes("; Z 5.8 | green | T1"));
+assert(remapped.includes("; Z 2.3 | dough | T3")&&remapped.includes("; Z 5.6 | red | T2")&&remapped.includes("; Z 5.6 | green | T1"));
 assert(remapped.includes("G1 X36.702 Y121.234 F7800"));
 let selected;
 for(const line of remapped.split("\n")){

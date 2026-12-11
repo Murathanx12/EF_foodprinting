@@ -5,6 +5,7 @@ export const panelNames = {front:"Front gable", back:"Back gable", left:"Left wa
 export const patterns = {plain:"Plain", waves:"Waves", stripes:"Stripes", honey:"Honeycomb"};
 export const bead = 3.3;
 export const thickness = layers => 2.5 + (layers - 1) * 2.3;
+export const cookieThickness = layers => Number((2.3*layers).toFixed(2));
 export const rectangle = (w,h) => [[0,0],[w,0],[w,h],[0,h]];
 export const ring = (x,y,rx,ry=rx) => Array.from({length:37},(_,i)=>[x+rx*Math.cos(i*Math.PI/18),y+ry*Math.sin(i*Math.PI/18)]);
 export function curve(points, steps=6) {

@@ -1,4 +1,4 @@
-import {bead, colors, geometry, panelNames, showcaseTools, thickness, validateDesign} from "./model.js";
+import {bead, colors, geometry, panelNames, showcaseTools, validateDesign} from "./model.js";
 import {beadContours, gcode, plan} from "./planner.js";
 import {panelSTL, zip} from "./files.js";
 import {isCad,cadJob,cadSettings} from "./cad-part.js";
@@ -66,8 +66,9 @@ export function printJob(design, settings, bed) {
   const iced=settings.profile==="iced-cookie" && id==="man" && cfg.cookieFill==="full";
   const job = plan(design,id,{part,baseLayers:base,icedCookie:id==="man"&&cfg.cookieFill==="full",settings:{...cfg,strokes,spacing:cfg.spacing*scale}});
   if (!job.bases.every(layer => layer.paths.length)) throw Error("The selected piece is too narrow for a 3.3 mm bead.");
+  const baseTop=job.bases.at(-1).z;
   const finish = Array.from({length:icing},(_,i) =>
-    job.surface.map(layer => ({...layer,z:iced?thickness(base)+i+1:thickness(base+i+1),...(iced?{flowScale:((2.6-1+Math.PI/4)/(Math.PI*1.5**2))/1.004}:{})}))).flat();
+    job.surface.map(layer => ({...layer,z:Number((baseTop+(i+1)*(iced?1:2.3)).toFixed(3)),...(iced?{flowScale:((2.6-1+Math.PI/4)/(Math.PI*1.5**2))/1.004}:{})}))).flat();
   return {...job, icingWidth:iced?2.6:bead, surface:icing ? job.surface : [], layers:[...job.bases,...finish], icingCount:icing,physicalSpacing:cfg.spacing*scale};
 }
 
@@ -125,11 +126,12 @@ export function checkedPlate(job, positions, bed) {
 }
 
 export function meshFor(job,layout,kind) {
-  if (kind === "base") return panelSTL(layout.plate);
+  const baseTop=job.bases.at(-1).z;
+  if (kind === "base") return panelSTL(layout.plate,job.baseLayers,0,baseTop);
   const paths = job.surface.filter(layer => kind === "icing" || layer.ink === kind).flatMap(layer => layer.paths);
   if (!paths.length) throw Error("This design has no "+(kind === "icing" ? "icing" : kind+" decoration")+" to export.");
   const region = layout.transform(beadContours(paths,job.icingWidth));
-  return panelSTL({...layout.plate,region},job.baseLayers+job.icingCount,thickness(job.baseLayers),job.layers.at(-1).z);
+  return panelSTL({...layout.plate,region},job.baseLayers+job.icingCount,baseTop,job.layers.at(-1).z);
 }
 
 export function passCode(layout, index, tools, air=false) {

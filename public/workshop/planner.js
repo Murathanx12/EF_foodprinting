@@ -1,4 +1,4 @@
-import {bead,geometry,windowHole,distance,thickness,colors} from "./model.js";
+import {bead,geometry,windowHole,distance,thickness,cookieThickness,colors} from "./model.js";
 import {classicDough} from "./classic-dough.js";
 const C=globalThis.ClipperLib, S=1000;
 const int=p=>({X:Math.round(p[0]*S),Y:Math.round(p[1]*S)});
@@ -106,13 +106,14 @@ function orderAndJoin(paths){
 export function plan(state,id,print={}){
   const part=print.part??geometry(state,id), cfg=print.settings??state.parts[id], region=print.region??solidRegion(part,cfg.opening);
   const baseLayers=print.baseLayers??(id==="man"?state.manLayers:id==="tree"?1:state.houseLayers);
+  const layerTop=id==="man"&&cfg.cookieFill?cookieThickness:thickness;
   const inside=offset(region,-bead/2);
   if(id==="man" && cfg.cookieFill && cfg.cookieFill!=="full"){
     const boundary=contours(inside).map(closed);
     const lattice=orderAndJoin(crop(decorativeFill(part,cfg.cookieFill,cfg.spacing),inside).filter(p=>pathLength(p)>.8));
     const paths=[...boundary,...lattice];
     const footprint=beadContours(paths);
-    const bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:thickness(i+1),paths}));
+    const bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:layerTop(i+1),paths}));
     return {part,region:footprint,baseLayers,bases,surface:[],layers:bases};
   }
   let bases;
@@ -120,8 +121,8 @@ export function plan(state,id,print={}){
     const paths=!state.outline && Math.abs(part.h-120)<.001
       ? [classicDough.map(([x,y])=>[x+part.w/2,y+part.h/2])]
       : concentricDough(region,inside);
-    bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:thickness(i+1),paths}));
-  }else bases=planBaseLayers(part,region,Array.from({length:baseLayers},(_,i)=>i),inside);
+    bases=Array.from({length:baseLayers},(_,i)=>({ink:"dough",z:layerTop(i+1),paths}));
+  }else bases=planBaseLayers(part,region,Array.from({length:baseLayers},(_,i)=>i),inside,layerTop);
   // A newer color owns its full bead width. A matching color can meet and
   // overlap at the joint, while retracing an existing centerline adds no pass.
   const available=Object.fromEntries(["dough",...colors].map(ink=>[ink,inside])),top={};
@@ -139,13 +140,13 @@ export function plan(state,id,print={}){
     const ink=cfg.patternInk||"dough";
     (top[ink]??=[]).push(...crop(decorativeFill(part,cfg.pattern,cfg.spacing),available[ink]).filter(p=>pathLength(p)>bead));
   }
-  const topZ=thickness(baseLayers+1);
+  const topZ=layerTop(baseLayers+1);
   const surface=["dough",...colors].filter(ink=>top[ink]?.length).map(ink=>({ink,z:topZ,paths:orderAndJoin(top[ink])}));
   return {part,region:contours(region),baseLayers,bases,surface,layers:[...bases,...surface]};
 }
-export function planBaseLayers(part,region,indices,inside=offset(region,-bead/2)){
+export function planBaseLayers(part,region,indices,inside=offset(region,-bead/2),layerTop=thickness){
   const wall=contours(inside).map(closed),fill=offset(region,-bead*.92);
-  return indices.map(i=>({ink:"dough",z:thickness(i+1),paths:[...wall,...solidRows(part,fill,inside,Boolean(i%2))]}));
+  return indices.map(i=>({ink:"dough",z:layerTop(i+1),paths:[...wall,...solidRows(part,fill,inside,Boolean(i%2))]}));
 }
 export function gcode(job,layer,state,dry=false){
   const center=state.center, tool=state.tools[layer.ink], z=layer.z+(dry?6:0), lift=z+4;
