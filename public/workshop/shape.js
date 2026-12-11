@@ -52,7 +52,7 @@ function photoLoop(points){
   }));
   return smoothLoop(filtered,.8);
 }
-function exterior(mask,w,h) {
+function exterior(mask,w,h,worksheet) {
   // Seal small pencil gaps in the silhouette while keeping original pixels for icing.
   const expanded=new Uint8Array(mask.length),sealed=new Uint8Array(mask.length);
   const neighbors=[];
@@ -80,7 +80,9 @@ function exterior(mask,w,h) {
   // A gap can leave only the ink ribbon inside the traced polygon. Expand
   // the ink until the gap seals, trace the enclosed paper as well, then
   // subtract the expansion. Start small to retain finger and leg openings.
-  const maxRadius=Math.min(12,Math.ceil(Math.min(w,h)*.04));
+  // A worksheet crop represents a fixed 155 mm of paper regardless of the
+  // camera resolution. Keep the gap repair at the same size on that paper.
+  const maxRadius=worksheet?Math.ceil(w*.05):Math.min(12,Math.ceil(Math.min(w,h)*.04));
   for(let r=3;r<=maxRadius;r+=2){
     const pw=w+2*r,ph=h+2*r,padded=new Uint8Array(pw*ph);
     const brush=[];
@@ -215,7 +217,7 @@ function components(mask,w,h){
 
 export function traceDesign(photo,level,{outlineOnly=false}={}) {
   const {gray,w,h}=photo;
-  const mask=Uint8Array.from(gray,v=>Number(v<=level)),border=exterior(mask,w,h);
+  const mask=Uint8Array.from(gray,v=>Number(v<=level)),border=exterior(mask,w,h,photo.worksheet);
   const outline=normalizeOutline(border,{largest:true});
   if(outlineOnly)return {outline,details:[],skipped:false};
   const xs=border.map(p=>p[0]),ys=border.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);

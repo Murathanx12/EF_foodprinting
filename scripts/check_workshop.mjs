@@ -92,6 +92,10 @@ const repaired=traceDesign({gray:interrupted,w:300,h:300},128,{outlineOnly:true}
 const repairedPoly=repaired.map(([X,Y])=>({X,Y}));
 const repairedBox=Math.max(...repaired.map(p=>p[0]))*Math.max(...repaired.map(p=>p[1]));
 assert(Math.abs(ClipperLib.Clipper.Area(repairedPoly))>.9*repairedBox,"Fill the enclosed paper across a broken outline");
+for(let y=40;y<45;y++)interrupted.fill(255,y*300+102,y*300+130);
+const paper=traceDesign({gray:interrupted,w:300,h:300,worksheet:true},128,{outlineOnly:true});
+assert(Math.abs(ClipperLib.Clipper.Area(paper.outline.map(([X,Y])=>({X,Y}))))>.9*repairedBox,
+  "Close the same physical pen gap on the higher-resolution registered worksheet");
 const photoDesign=newDesign();photoDesign.outline=traced.outline;validateDesign(photoDesign);meshCheck(panelSTL(plan(photoDesign,"man")),thickness(2));
 const s=newDesign();s.parts.man.patternInk="green";assert(plan(s,"man").surface.some(l=>l.ink==="green"));
 s.center=[0,0];const j=plan(s,"man");assert.throws(()=>gcode(j,j.bases[0],s),/plate center/);
